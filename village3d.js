@@ -120,8 +120,9 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     { id: 'pond', name: '낚시 연못', go: 'play', tab: 'fish', ...M2(1065, 740, 9), w: 12, d: 9, h: 0, kind: 'pond' },
     { id: 'lotto', name: '복권방', go: 'lotto', ...M2(108, 266, 5), w: 6, d: 5, h: 3.4, wall: '#fff3c8', roof: '#e8463d', kind: 'shop' },
     { id: 'stock', name: '증권거래소', go: 'stock', ...M2(1105, 266, 5), w: 7, d: 5, h: 3.8, wall: '#eef2f7', roof: '#2f4a7a', kind: 'bank' },
-    { id: 'cafe', name: '보드카페', go: 'cafe', ...M2(842, 768, 4.5), w: 6, d: 4.5, h: 3.4, wall: '#f3e3cc', roof: '#5fbfa8', kind: 'house' },
-    { id: 'school', name: '가람슬기 학교', go: 'school', ...M2(358, 768, 5), w: 7, d: 5, h: 3.8, wall: '#eef5e4', roof: '#c4553f', kind: 'bank' }
+    // 보드카페·학교는 주택가 울타리(z=24) 바로 위라서, 앞에 설 자리가 있게 조금 위로 올려요
+    { id: 'cafe', name: '보드카페', go: 'cafe', ...M2(842, 768, 4.5), z: 19.6, w: 6, d: 4.5, h: 3.4, wall: '#f3e3cc', roof: '#5fbfa8', kind: 'house' },
+    { id: 'school', name: '가람슬기 학교', go: 'school', ...M2(358, 768, 4.5), z: 19.4, w: 6.2, d: 4.5, h: 3.6, wall: '#eef5e4', roof: '#c4553f', kind: 'bank' }
   ];
   const HOUSE_COLS = ['#e0607e', '#4f7fb0', '#6b7d2f', '#f08a32', '#3f8f9a', '#a3683c', '#6a5fb5', '#d8453b', '#5fa04a'];
   const COL_X = [-34, -26, -18, -10, 10, 18, 26, 34];
@@ -430,6 +431,8 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   let TARGETS = [];
   function buildTargets(list) {
     TARGETS = PLACES.map(p => ({ p, x: p.x + (p.kind === 'tree' ? 1.8 : 0), z: p.kind === 'pond' ? p.z - p.d / 2 - 1 : p.z + p.d / 2 + (p.kind === 'board' ? 1 : 1.3), r: p.kind === 'pond' ? 3.2 : 2.4, label: p.kind === 'pond' ? '낚시하기' : p.kind === 'tree' ? '나무 흔들러 가기' : p.kind === 'board' ? '게시판 보기' : `${p.name} 들어가기` }));
+    // 보드카페·학교는 앞이 울타리와 가까워서, 뒤쪽(광장 쪽)에서도 들어갈 수 있게 해요
+    PLACES.filter(p => p.id === 'school' || p.id === 'cafe').forEach(p => TARGETS.push({ p, x: p.x, z: p.z - p.d / 2 - 1.2, r: 2.6, label: `${p.name} 들어가기` }));
     list.forEach((h, i) => { const s = houseSpot(i); TARGETS.push({ house: h, x: s.x, z: s.z + 3.2, r: 2.6, label: h.me ? '우리 집 들어가기' : `${h.name}네 집 놀러 가기` }); });
   }
 
