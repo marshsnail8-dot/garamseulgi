@@ -202,7 +202,7 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   function makeFrame(lk, dir, step, slot, size) {
     queue = queue.then(async () => {
       let svg = G.person(lk, { nobg: true, dir, step });
-      const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
+      const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png(?:\?[^"]*)?)"/g)].map(m => m[1]))];
       for (const u of urls) { const dd = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${dd}"`); }
       svg = svg.replace('<svg ', '<svg width="400" height="460" ');
       await new Promise(res => { const im = new Image(); im.onload = () => { slot.t = texFrom(im, size); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
