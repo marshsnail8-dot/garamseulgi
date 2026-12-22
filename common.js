@@ -134,6 +134,19 @@
     top_suit: k => shirt('#2f3a5c', 68, `<path d="M180 242 L200 300 L220 242Z" fill="#fbfaf7"/><path d="M195 250 H205 L208 290 L200 300 L192 290Z" fill="#d8434a"/><path d="M180 242 L196 300 L170 270Z M220 242 L204 300 L230 270Z" fill="#263050"/><circle cx="200" cy="318" r="4" fill="#1d2540"/><circle cx="200" cy="334" r="4" fill="#1d2540"/>`, '#2f3a5c', '<rect x="-12" y="52" width="24" height="6" rx="3" fill="#fbfaf7"/>'),
     top_dress: k => `<path d="M146 300 H254 L282 382 Q200 396 118 382Z" fill="${F('#f6bccb')}"/><path d="M128 366 Q200 380 272 366 L280 382 Q200 396 120 382Z" fill="#f2a9bc"/>` + shirt('#f6bccb', 24, `<path d="M178 242 Q190 262 200 250 Q210 262 222 242 Q200 236 178 242Z" fill="#ffffff"/><circle cx="200" cy="270" r="3.5" fill="#ffffff"/><circle cx="200" cy="288" r="3.5" fill="#ffffff"/>`, '#f6bccb', '<rect x="-15" y="8" width="30" height="5" rx="2" fill="#ffffff"/>')
   };
+  const TOPB = {
+    top_white: () => shirt('#fbf9f4', 32),
+    top_garam: () => shirt('#7fc47c', 32),
+    top_stripe: () => shirt('#fbf9f4', 32, `<g fill="#34508f">${[262, 286, 310, 334].map(y => `<rect x="138" y="${y}" width="124" height="10" rx="3"/>`).join('')}</g>`, '#fbf9f4', [2, 18].map(y => `<rect x="-15" y="${y}" width="30" height="7" fill="#34508f"/>`).join('')),
+    top_hood: () => shirt('#f4d572', 70, `<path d="M158 242 Q200 232 242 242 Q238 284 200 292 Q162 284 158 242Z" fill="${F('#e9c25e')}"/><rect x="138" y="334" width="124" height="14" rx="6" fill="#e2bd58"/>`, '#f4d572', '<rect x="-15" y="50" width="30" height="10" rx="5" fill="#e2bd58"/>'),
+    top_soccer: () => shirt('#3f7fd2', 32, '<g fill="#f6f8fc"><rect x="168" y="244" width="18" height="104"/><rect x="214" y="244" width="18" height="104"/></g>', '#3f7fd2', '<rect x="-15" y="12" width="30" height="7" fill="#ffffff"/>'),
+    top_chef: () => shirt('#fbfaf7', 52, '', '#fbfaf7', '<rect x="-16" y="30" width="32" height="12" rx="6" fill="#ecebe6"/>'),
+    top_police: () => shirt('#9cc0ea', 32, '<rect x="138" y="330" width="124" height="14" rx="5" fill="#2e3340"/>', '#9cc0ea', '<rect x="-15" y="-10" width="30" height="8" rx="3" fill="#2e3f66"/>'),
+    top_fire: () => shirt('#2c3652', 68, '<g fill="#f3e06a"><rect x="138" y="290" width="124" height="9"/><rect x="138" y="326" width="124" height="9"/></g>', '#2c3652', '<rect x="-15" y="22" width="30" height="8" fill="#f3e06a"/><rect x="-15" y="40" width="30" height="8" fill="#f3e06a"/>'),
+    top_hanbok: () => shirt('#bfe4ee', 68, '', '#f7f2df', ['#f6b7c8', '#f7e7a6', '#bfe4ee', '#f6b7c8', '#c8c7ea'].map((c, i) => `<rect x="-15" y="${i * 11 - 8}" width="30" height="11" fill="${c}"/>`).join('')),
+    top_suit: () => shirt('#2f3a5c', 68, '<path d="M200 300 V346" stroke="#263050" stroke-width="3"/>', '#2f3a5c', '<rect x="-12" y="52" width="24" height="6" rx="3" fill="#fbfaf7"/>'),
+    top_dress: () => `<path d="M146 300 H254 L282 382 Q200 396 118 382Z" fill="${F('#f6bccb')}"/><path d="M128 366 Q200 380 272 366 L280 382 Q200 396 120 382Z" fill="#f2a9bc"/>` + shirt('#f6bccb', 24, '<path d="M186 300 Q200 292 214 300 L210 310 Q200 304 190 310Z" fill="#f2a9bc"/>', '#f6bccb', '<rect x="-15" y="8" width="30" height="5" rx="2" fill="#ffffff"/>')
+  };
   const FULL = { top_dress: 376 };
   const legs = (k, y) => `<rect x="158" y="${y}" width="34" height="${414 - y}" rx="12" fill="${F(k.sk)}"/><rect x="208" y="${y}" width="34" height="${414 - y}" rx="12" fill="${F(k.sk)}"/>`;
   const pants = (c, cuff = lt(c, .2)) => `<rect x="146" y="322" width="108" height="36" rx="14" fill="${F(c)}"/><rect x="149" y="334" width="48" height="70" rx="10" fill="${F(c)}"/><rect x="203" y="334" width="48" height="70" rx="10" fill="${F(c)}"/>` + (cuff ? `<rect x="146" y="386" width="54" height="20" rx="8" fill="${F(cuff)}"/><rect x="200" y="386" width="54" height="20" rx="8" fill="${F(cuff)}"/>` : '');
@@ -146,6 +159,7 @@
     bot_overall: k => pants('#6e97cc')
   };
   const OVERALL = `<g><rect x="160" y="250" width="12" height="70" rx="5" fill="#6e97cc"/><rect x="228" y="250" width="12" height="70" rx="5" fill="#6e97cc"/><rect x="164" y="290" width="72" height="56" rx="10" fill="${'#6e97cc'}"/><rect x="186" y="302" width="28" height="20" rx="5" fill="#5f88bd"/><circle cx="166" cy="292" r="5" fill="#d9dde3"/><circle cx="234" cy="292" r="5" fill="#d9dde3"/></g>`;
+  const OVERALL_B = '<g fill="#6e97cc"><path d="M164 250 L232 322 L222 330 L156 258Z"/><path d="M236 250 L168 322 L178 330 L244 258Z"/></g>';
   const shoe = (x, c, sole = '#ffffff', ex = '') => `<path d="M${x - 26} 424 Q${x - 27} 402 ${x} 402 Q${x + 27} 402 ${x + 26} 424Z" fill="${F(c)}"/><rect x="${x - 28}" y="420" width="56" height="16" rx="8" fill="${F(sole)}"/>${ex}`;
   const SHOE = {
     shoe_sneaker: () => [173, 227].map(x => shoe(x, '#6f9ed8', '#ffffff', `<path d="M${x - 10} 410 h20 M${x - 9} 416 h18" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>`)).join(''),
@@ -236,6 +250,9 @@
     const hair = HAIRS[L.hair] || HAIRS.short;
     const top = TOP[L.top] ? L.top : 'top_white';
     const full = FULL[top];
+    const dir = opt.dir || 'front', back = dir === 'back', side = dir === 'side';
+    // 옆모습: 얼굴을 오른쪽으로 옮기고 살짝 좁혀요 (왼쪽은 그림을 뒤집어서)
+    const faceT = side ? '<g transform="translate(232 0) scale(.82 1) translate(-200 0)">' : '<g>';
     PG = { id: 'pv' + (++PGN), m: new Map(), d: '' };
     let s = '';
     if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" width="400" height="460" preserveAspectRatio="xMidYMid slice"/>` : (BG[L.bg] || BG.bg_stream);
@@ -250,22 +267,26 @@
     else s += (BOT[L.bot] || BOT.bot_jeans)(k);
     s += (SHOE[L.shoe] || SHOE.shoe_sneaker)();
     s += `<rect x="185" y="214" width="30" height="42" rx="10" fill="${F(dk(k.sk, .04))}"/><ellipse cx="200" cy="226" rx="15" ry="7" fill="${dk(k.sk, .14)}" opacity=".55"/>`;
-    s += TOP[top](k);
-    if (L.bot === 'bot_overall' && !full) s += OVERALL;
+    s += back ? TOPB[top](k) : TOP[top](k);
+    if (L.bot === 'bot_overall' && !full) s += back ? OVERALL_B : OVERALL;
     // 얼굴 (목이 보이도록 머리 전체를 조금 위로)
     s += '<g transform="translate(0 -18)">';
-    s += hairArt ? `<ellipse cx="94" cy="200" rx="17" ry="25" fill="${F(k.sk)}"/><ellipse cx="306" cy="200" rx="17" ry="25" fill="${F(k.sk)}"/><ellipse cx="97" cy="200" rx="8" ry="13" fill="${dk(k.sk, .07)}"/><ellipse cx="303" cy="200" rx="8" ry="13" fill="${dk(k.sk, .07)}"/>` : `<ellipse cx="108" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="292" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="110" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/><ellipse cx="290" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/>`;
-    s += `<ellipse cx="200" cy="${hairArt ? 176 : 172}" rx="${hairArt ? 96 : 88}" ry="${hairArt ? 80 : 82}" fill="${F(k.sk)}"/>`;
-    s += `<g><ellipse cx="134" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="266" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/>`
+    {
+      const [ex, ey, rx, ry] = hairArt ? [94, 200, 17, 25] : [108, 196, 15, 19], ear = x => `<ellipse cx="${x}" cy="${ey}" rx="${rx}" ry="${ry}" fill="${F(k.sk)}"/><ellipse cx="${x + (x < 200 ? 3 : -3)}" cy="${ey}" rx="${rx * .47}" ry="${ry * .52}" fill="${dk(k.sk, .07)}"/>`;
+      s += ear(side ? ex + 18 : ex) + (side ? '' : ear(400 - ex));
+    }
+    s += `<ellipse cx="200" cy="${hairArt ? 176 : 172}" rx="${hairArt ? 96 : 88}" ry="${hairArt ? 80 : 82}" fill="${F(back ? dk(k.hc, .12) : k.sk)}"/>`;
+    if (back) s += `<g fill="none" stroke-linecap="round"><path d="M200 112 Q168 150 146 222 M200 112 Q186 170 180 244 M200 112 Q214 170 220 244 M200 112 Q232 150 254 222" stroke="${dk(k.hc, .4)}" stroke-width="4" opacity=".45"/><path d="M144 136 Q200 100 256 136" stroke="${lt(k.hc, .45)}" stroke-width="8" opacity=".3"/></g>`;
+    if (!back) s += faceT + `<g><ellipse cx="134" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="266" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/>`
       + `<path d="M140 170 Q152 162 164 167 M236 167 Q248 162 260 170" fill="none" stroke="${dk(k.hc, .05)}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`
       + `<ellipse cx="152" cy="196" rx="12.5" ry="14" fill="#3a2419"/><ellipse cx="248" cy="196" rx="12.5" ry="14" fill="#3a2419"/><circle cx="147.5" cy="190" r="4.5" fill="#fff"/><circle cx="243.5" cy="190" r="4.5" fill="#fff"/><circle cx="156.5" cy="203" r="2" fill="#fff" opacity=".7"/><circle cx="252.5" cy="203" r="2" fill="#fff" opacity=".7"/>`
-      + `<ellipse cx="200" cy="210" rx="4.5" ry="3.5" fill="${dk(k.sk, .12)}"/><path d="M186 222 Q200 232 214 222" fill="none" stroke="#c9705e" stroke-width="3.8" stroke-linecap="round"/></g>`;
+      + `<ellipse cx="200" cy="210" rx="4.5" ry="3.5" fill="${dk(k.sk, .12)}"/><path d="M186 222 Q200 232 214 222" fill="none" stroke="#c9705e" stroke-width="3.8" stroke-linecap="round"/></g></g>`;
     if (hairArt) {
       const hn = HAIRS[L.hair] ? L.hair : 'short', fid = PG.id + 'hf';
       PG.d += hairFilter(fid, k.hc);
       s += `<image href="${G.IMG}/art/hair_${hn}.png" x="${HAIR_ART[hn][0]}" y="${HAIR_ART[hn][1]}" width="${HAIR_ART[hn][2]}" height="${HAIR_ART[hn][3]}" filter="url(#${fid})" preserveAspectRatio="none"/>`;
     } else s += hair.f(k.hc, !!(L.hat && HAT[L.hat]));
-    if (L.face && FACE[L.face]) s += FACE[L.face];
+    if (L.face && FACE[L.face] && !back) s += faceT + FACE[L.face] + '</g>';
     if (L.hat && HAT[L.hat]) s += hairArt ? `<g transform="translate(200 150) scale(1.3) translate(-200 -150)">${HAT[L.hat]()}</g>` : HAT[L.hat]();
     s += '</g>';
     if (L.hand && HAND[L.hand]) {

@@ -194,19 +194,25 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   }
   const toData = url => DATA[url] || (DATA[url] = fetch(url).then(r => r.blob()).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); })).catch(() => ''));
   // 2D 캐릭터 그림을 그대로 3D 카드로 써요 (단짝은 따로 걸어요).
-  function lookTex(look) {
+  // 앞·옆·뒷모습 세 장을 한꺼번에 만들어 두고, 걷는 방향에 맞는 그림을 써요.
+  function lookTex(look, dir = 'front') {
     if (!window.G || !G.person) return null;
     const lk = { ...(look || {}) }; delete lk.pet;
-    const key = JSON.stringify(lk); let e = PT[key]; if (e) return e.t;
-    e = PT[key] = { t: null };
-    (async () => {
-      let svg = G.person(lk, { nobg: true });
-      const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
-      for (const u of urls) { const d = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${d}"`); }
-      svg = svg.replace('<svg ', '<svg width="400" height="460" ');
-      const im = new Image(); im.onload = () => { e.t = texFrom(im); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    })();
-    return null;
+    const key = JSON.stringify(lk); let e = PT[key];
+    if (!e) {
+      e = PT[key] = {};
+      ['front', 'side', 'back'].forEach(d => {
+        const slot = e[d] = { t: null };
+        (async () => {
+          let svg = G.person(lk, { nobg: true, dir: d });
+          const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
+          for (const u of urls) { const dd = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${dd}"`); }
+          svg = svg.replace('<svg ', '<svg width="400" height="460" ');
+          const im = new Image(); im.onload = () => { slot.t = texFrom(im); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        })();
+      });
+    }
+    return (e[dir] && e[dir].t) || e.front.t || null;
   }
   const mesh = g => { const d = new F(g.a), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 9 }; };
   let curB = null;
@@ -463,10 +469,10 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
     if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
     const person = (lk, o) => {
-      const t = lookTex(lk);
+      const t = lookTex(lk, o.dir || 'front');
       if (!t) { drawPerson(lk, o.x, o.z, o.a, o.walkT, o.moving); o.card = false; return; }
       const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .14 : 0;
-      cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.fx < 0 }); o.card = true;
+      cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.dir === 'side' && o.fx < 0 }); o.card = true;
     };
     // 친구들
     Object.values(friends).forEach(f => { person(f.look, f); sh.push([f.x, f.z, .5]); });
@@ -525,6 +531,7 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
       const sp = 7.5 * Math.min(1, m), nx = P.x + mx * sp * dt, nz = P.z + mz * sp * dt;
       if (!blocked(nx, P.z)) P.x = nx; if (!blocked(P.x, nz)) P.z = nz;
       P.moving = true; P.walkT += dt; if (mx < -.2) P.fx = -1; else if (mx > .2) P.fx = 1;
+      P.dir = Math.abs(mz) > Math.abs(mx) * 1.1 ? (mz < 0 ? 'back' : 'front') : 'side';
       const ta = Math.atan2(mx, mz); let da = ta - P.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; P.a += da * Math.min(1, dt * 14);
     }
     cam.x = lerp(cam.x, P.x, Math.min(1, dt * 5)); cam.z = lerp(cam.z, P.z, Math.min(1, dt * 5));
@@ -532,7 +539,7 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     const bx = P.x - Math.sin(P.a) * 1.1 + Math.cos(P.a) * .7, bz = P.z - Math.cos(P.a) * 1.1 - Math.sin(P.a) * .7, pd = Math.hypot(bx - pet.x, bz - pet.z);
     pet.moving = pd > .3; if (pet.moving) { pet.fx = bx < pet.x - .02 ? -1 : bx > pet.x + .02 ? 1 : pet.fx; pet.x = lerp(pet.x, bx, Math.min(1, dt * 4)); pet.z = lerp(pet.z, bz, Math.min(1, dt * 4)); pet.a = Math.atan2(bx - pet.x, bz - pet.z); pet.walkT += dt; }
     // 친구들 부드럽게
-    Object.values(friends).forEach(f => { const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz); f.moving = d > .15; if (d > 12) { f.x = f.tx; f.z = f.tz; } else if (f.moving) { const s = Math.min(d, 6 * dt); f.x += dx / d * s; f.z += dz / d * s; f.a = Math.atan2(dx, dz); f.walkT += dt; if (dx < -.1) f.fx = -1; else if (dx > .1) f.fx = 1; } });
+    Object.values(friends).forEach(f => { const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz); f.moving = d > .15; if (d > 12) { f.x = f.tx; f.z = f.tz; } else if (f.moving) { const s = Math.min(d, 6 * dt); f.x += dx / d * s; f.z += dz / d * s; f.a = Math.atan2(dx, dz); f.walkT += dt; if (dx < -.1) f.fx = -1; else if (dx > .1) f.fx = 1; f.dir = Math.abs(dz) > Math.abs(dx) * 1.1 ? (dz < 0 ? 'back' : 'front') : 'side'; } });
     // 가까운 곳
     let best = null, bd = 1e9; TARGETS.forEach(t => { const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < t.r && d < bd) { bd = d; best = t; } });
     if (best !== near) { near = best; opts.onNear && opts.onNear(best ? best.label : null); }
