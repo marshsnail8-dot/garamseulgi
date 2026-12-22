@@ -381,7 +381,7 @@
       const over = bot === 'bot_overall' || (v === 'f' && bot === 'bot_hanbok_f'), feet = !!FEET_IN[bot];
       const H = (SBM()._hand || {})[v] || [200, 340];
       if (v === 'b') s += handItem(H[0] - 6, H[1]);
-      s += sb('body', 'sk_' + v, SK) + (v !== 'b' ? sb('body', 'ft_' + v) : '');
+      s += sb('body', 'sk_' + v, SK) + sb('hair_' + hn, 'k_' + v, SK) + (v !== 'b' ? sb('body', 'ft_' + v) : '');
       let low = sb(bot, 'sk_' + lv, SK);
       if (!over && !feet) low += sb(bot, lv);
       if (!feet) low += sb(shoe, lv); else if (!over) low += sb(bot, lv);
