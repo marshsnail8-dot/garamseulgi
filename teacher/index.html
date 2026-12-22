@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가람슬기 마을 관리실</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+<style>
+:root{--band:light-dark(#2f6f78,#173c41)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.bar h2{margin:0;margin-right:auto}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 16px;min-width:110px}
+.stat b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.1}
+.stat span{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg button{background:var(--soft);color:var(--ink);font-size:15px;min-height:38px;padding:5px 11px;border-radius:10px}
+.seg button[aria-pressed=true].ok{background:var(--good);color:#fff}
+.seg button[aria-pressed=true].no{background:var(--bad);color:#fff}
+.seg button[aria-pressed=true].ab{background:#8a7f63;color:#fff}
+.seg button[aria-pressed=true].pr{background:var(--stream);color:#fff}
+td svg.face{width:40px;height:40px;background:var(--soft)}
+td.f{width:50px}
+.paybox{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--soft);border-radius:18px;padding:14px 16px;margin:18px 0}
+.paybox p{margin:0;flex:1 1 240px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--soft);color:var(--ink);font-size:15px;min-height:40px;padding:4px 12px 4px 4px;gap:6px}
+.chips button svg.face{width:32px;height:32px;background:var(--card)}
+.chips button[aria-pressed=true]{background:var(--stream);color:#fff}
+.two{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.jobrow{display:flex;gap:12px;align-items:flex-start}
+.jobrow .badge{width:44px;height:44px;border-radius:14px;background:var(--soft);color:var(--moss);display:grid;place-items:center;flex:none}
+.off{opacity:.55}
+.iconpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.iconpick button{background:var(--soft);color:var(--ink);padding:0;min-height:46px}
+.iconpick button[aria-pressed=true]{background:var(--moss);color:#fff}
+.roster input{min-height:40px;padding:6px 10px}
+.roster td{padding:4px 6px}
+.msg{border-left:5px solid var(--stream)}
+.msg.read{border-left-color:var(--line);opacity:.75}
+.msg p{white-space:pre-line}
+.form2{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.thumbs svg.person{width:64px;border-radius:10px}
+.thumbs svg.face{width:56px;background:var(--soft)}
+@media print{header,nav,footer,.noprint{display:none!important}#modal{position:static;background:none;display:block!important}#modal .sheet{box-shadow:none;max-height:none}}
+.slips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slip{border:2px dashed #999;border-radius:12px;padding:10px;text-align:center;font-size:15px}
+.slip b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;display:block}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img class="logo" src="../img/logo.png" alt="가람슬기 다슬기 로고" width="224" height="240">
+  <div class="name"><span id="vName">가람슬기 마을 관리실</span><small id="vClass">선생님 전용</small></div>
+  <div class="who" id="who" hidden></div>
+</div></header>
+<nav class="tabs" aria-label="관리 메뉴"><div class="wrap" id="tabs"></div></nav>
+<main id="main"><div class="loading"><img src="../img/logo.png" alt="">관리실 여는 중…</div></main>
+<footer>가람슬기 마을 관리실 · 학생 사이트는 <a href="../">여기</a></footer>
+
+<script src="../config.js"></script>
+<script src="../art.js"></script>
+<script src="../common.js"></script>
+<script>
+{
+G.IMG = '../img';
+const { esc, call, toast, modal, closeModal, person, face, icon } = G;
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const T = { pw: sessionStorage.getItem('garam_t') || G.store.get('garam_t') || '', d: null, tab: 'today', date: G.today(), month: G.month(), drafts: {}, roster: null, sel: [], busy: false, txFilter: '' };
+const TABS = [
+  ['today', '오늘 검사·지급', 'shield'], ['draw', '직업 뽑기', 'dice'], ['bank', '꿈 은행', 'coin'], ['students', '학생 명부', 'person'],
+  ['store', '문구점·슈퍼', 'pencil'], ['jobs', '직업 관리', 'wrench'], ['laws', '법률 관리', 'book'], ['shop', '옷·가구 관리', 'scissors'],
+  ['counsel', '비밀 상담함', 'talk'], ['board', '게시판', 'frame'], ['radio', '라디오', 'music'], ['settings', '설정', 'star']
+];
+const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 생활', '제5장 자치'];
+
+/* ───── 도우미 ───── */
+const D = () => T.d;
+const J = () => Object.fromEntries(D().jobs.map(j => [j.id, j]));
+const ST = () => Object.fromEntries(D().students.map(s => [s.id, s]));
+const nm = id => ST()[id]?.name || '';
+const label = r => { const j = J()[r.j]; return (j ? j.name : '(없는 직업)') + (r.slot ? ` · ${r.slot}` : ''); };
+const sortRows = rows => rows.slice().sort((a, b) => (J()[a.j]?.order ?? 99) - (J()[b.j]?.order ?? 99));
+const studentOpts = (sel, blank = '— 비어 있음 —') => `<option value="">${blank}</option>` + D().students.map(s => `<option value="${esc(s.id)}" ${s.id === sel ? 'selected' : ''}>${s.no}번 ${esc(s.name)}</option>`).join('');
+
+async function act(btn, fn) {
+  if (T.busy) return;
+  T.busy = true; if (btn) { btn.disabled = true; btn.dataset.t = btn.textContent; }
+  try { await fn(); } catch (e) { toast(e.message, true); if (/비밀번호가 맞지|여러 번/.test(e.message)) { logout(); } }
+  T.busy = false; if (btn && btn.isConnected) btn.disabled = false;
+}
+const tcall = (a, p = {}) => call(a, { pw: T.pw, ...p });
+
+/* ───── 화면 ───── */
+function renderTop() {
+  const c = D()?.cfg || {};
+  $('#vName').textContent = (c['마을이름'] || '가람슬기') + ' 마을 관리실';
+  $('#vClass').textContent = c['학급'] ? `${c['학급']} · 대통령 ${c['교사이름'] || '따슈리쌤'}` : '선생님 전용';
+  $('#who').hidden = !D();
+  if (D()) $('#who').innerHTML = `<b>${esc(c['교사이름'] || '선생님')}</b><button class="sm ghost" style="color:inherit" data-act="logout">나가기</button>`;
+  $('#tabs').innerHTML = D() ? TABS.map(([k, n, ic]) => {
+    const badge = k === 'counsel' ? D().counsel.filter(m => !m.read).length : k === 'store' ? D().orders.filter(o => o.status === '받기 전').length : k === 'board' ? D().board.filter(b => !b.show).length : 0;
+    return `<a class="tab" href="#${k}" ${T.tab === k ? 'aria-current="page"' : ''}>${icon(ic)}${n}${badge ? ` <span class="pill sun">${badge}</span>` : ''}</a>`;
+  }).join('') : '';
+}
+
+function render() {
+  const a = document.activeElement;
+  if (a && main.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !T.force) { T.pending = true; return; }
+  T.force = false; T.pending = false;
+  renderTop();
+  if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p><b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 관리실이 열려요.</p></div></div></section>`; return; }
+  if (!D()) { main.innerHTML = loginView(); return; }
+  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView }[T.tab] || todayView)()}</div></section>`;
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (T.pending) render(); }, 0));
+
+function loginView() {
+  return `<section class="band"><div class="wrap" style="max-width:520px">
+    <div class="card" style="text-align:center">
+      <img src="../img/snail-paint.png" alt="" width="588" height="412" style="width:220px">
+      <h2>선생님 관리실</h2>
+      <form id="tLogin" style="text-align:left">
+        <label for="tPw">선생님 비밀번호</label><input id="tPw" type="password" autocomplete="current-password">
+        <label class="inline" style="margin-top:10px"><input type="checkbox" id="tKeep"> 이 기기에서 기억하기</label>
+        <div class="row end"><button type="submit" id="tGo">들어가기</button></div>
+        <p class="small mute" style="margin:6px 0 0">처음 비밀번호는 구글 시트의 「설정」 탭 「교사비밀번호」 칸에 있어요.</p>
+      </form>
+    </div></div></section>`;
+}
+
+/* 오늘 검사·지급 */
+function todayView() {
+  const day = D().day, rows = sortRows(day.rows.filter(r => r.sid));
+  const absent = rows.filter(r => r.absent), present = rows.filter(r => !r.absent);
+  const ok = present.filter(r => r.done === 1).length, no = present.filter(r => r.done === 0).length;
+  const left = present.length - ok - no;
+  const c = D().cfg;
+  const est = present.reduce((s, r) => s + (r.done === 1 ? (J()[r.j]?.pay || 0) : 0), 0);
+  const seg = (r, f, v, cl, t) => `<button class="${cl}" data-act="day" data-sid="${esc(r.sid)}" data-f="${f}" data-v="${v}" aria-pressed="${f === 'absent' ? r.absent === v : r[f] === v}" ${day.paid ? 'disabled' : ''}>${t}</button>`;
+  return `<div class="bar"><h2>${G.dateLabel(T.date)}</h2>
+      <button class="ghost sm" data-act="dayMove" data-v="-1" aria-label="전날">◀</button>
+      <input type="date" id="dayPick" value="${T.date}" style="width:auto">
+      <button class="ghost sm" data-act="dayMove" data-v="1" aria-label="다음 날">▶</button>
+      <button class="ghost sm" data-act="dayToday">오늘</button></div>
+    ${rows.length ? '' : `<div class="card empty"><img src="../img/logo.png" alt=""><p>${G.monthLabel(T.date)} 직업이 아직 없어요. <a href="#draw">직업 뽑기</a>부터 해 주세요.</p></div>`}
+    ${rows.length ? `<div class="stats">
+      <div class="stat"><b>${present.length}</b><span>출석</span></div>
+      <div class="stat"><b>${absent.length}</b><span>결석</span></div>
+      <div class="stat"><b class="plus">${ok}</b><span>검사 완료</span></div>
+      <div class="stat"><b class="minus">${no}</b><span>못 함</span></div>
+      <div class="stat"><b>${left}</b><span>검사 전</span></div></div>
+    <div class="paybox">
+      ${day.paid ? `<p><b>이 날 꿈 지급을 마쳤어요.</b> 잘못된 곳이 있으면 지급을 취소하고 고친 뒤 다시 지급해요.</p><button class="ghost" data-act="unpay">지급 취소</button>`
+        : `<p>완료한 친구는 직업별 하루 꿈(지금 기준 ${est}개)을, 못 한 친구는 세금 ${c['세금']}개를 내요. 결석한 친구를 대신해서 완료하면 대체 수당 ${c['대체수당']}개를 받아요. 검사 전인 친구는 아무것도 바뀌지 않아요.</p>
+           <button class="ghost" data-act="allDone" ${left ? '' : 'disabled'}>검사 전 친구 모두 완료</button><button class="coral" data-act="pay">이 날 꿈 지급하기</button>`}
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th></th><th>학생</th><th>직업</th><th>출결</th><th>검사</th></tr></thead><tbody>
+      ${rows.map(r => `<tr>
+        <td class="f">${face(ST()[r.sid]?.look)}</td>
+        <td><b>${ST()[r.sid]?.no ?? ''}번 ${esc(nm(r.sid))}</b></td>
+        <td>${esc(label(r))}</td>
+        <td><div class="seg">${seg(r, 'absent', false, 'pr', '출석')}${seg(r, 'absent', true, 'ab', '결석')}</div></td>
+        <td>${r.absent
+          ? `<div class="row" style="gap:6px"><select data-act="cover" data-sid="${esc(r.sid)}" aria-label="대신할 학생" style="width:auto;min-height:38px;padding:4px 8px" ${day.paid ? 'disabled' : ''}>${studentOpts(r.cover, '자동으로 정하기')}</select>
+             <div class="seg">${seg(r, 'coverDone', 1, 'ok', '대신 완료')}${seg(r, 'coverDone', 0, 'no', '못 함')}</div></div>`
+          : `<div class="seg">${seg(r, 'done', 1, 'ok', '완료')}${seg(r, 'done', 0, 'no', '못 함')}</div>`}</td>
+      </tr>`).join('')}
+    </tbody></table></div>
+    <p class="small mute" style="margin-top:12px">결석하면 「설정」에서 정한 순서(지금: ${esc(J()[c['대체1']]?.name || '-')} → ${esc(J()[c['대체2']]?.name || '-')})대로 대신할 사람이 자동으로 정해져요. 다른 친구로 바꾸려면 칸에서 고르세요. 리더도 학생 사이트에서 같은 검사를 할 수 있어요.</p>` : ''}`;
+}
+
+/* 직업 뽑기 */
+function seatsOf(jobs) {
+  const out = [];
+  jobs.filter(j => j.use).forEach(j => {
+    const n = Math.max(j.seats, j.slots.length || 0);
+    for (let i = 0; i < n; i++) out.push({ j: j.id, slot: j.slots[i] || (n > 1 ? `${i + 1}번` : ''), sid: '' });
+  });
+  return out;
+}
+function draftOf(m) {
+  if (T.drafts[m]) return T.drafts[m];
+  const saved = D().assign[m];
+  return saved ? saved.map(r => ({ ...r })) : seatsOf(D().jobs);
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+function drawJobs(m) {
+  const prev = D().assign[G.addMonth(m, -1)] || [];
+  const prevJob = Object.fromEntries(prev.filter(r => r.sid).map(r => [r.sid, r.j]));
+  const cur = draftOf(m);
+  const seats = seatsOf(D().jobs).map(s => {
+    const j = J()[s.j];
+    if (j?.fixed) { const keep = cur.find(r => r.j === s.j && r.slot === s.slot && r.sid) || prev.find(r => r.j === s.j && r.sid); return { ...s, sid: keep?.sid || '' }; }
+    return s;
+  });
+  const fixedIds = new Set(seats.filter(s => s.sid).map(s => s.sid));
+  const pool = D().students.map(s => s.id).filter(id => !fixedIds.has(id));
+  const open = seats.map((s, i) => i).filter(i => !seats[i].sid);
+  let best = null, bestScore = 1e9;
+  for (let t = 0; t < 400; t++) {
+    const p = shuffle(pool.slice());
+    let score = 0;
+    open.forEach((si, k) => { if (p[k] && prevJob[p[k]] === seats[si].j) score++; });
+    if (score < bestScore) { bestScore = score; best = p; if (!score) break; }
+  }
+  open.forEach((si, k) => { seats[si].sid = best?.[k] || ''; });
+  T.drafts[m] = seats;
+  return { repeats: bestScore, extra: Math.max(0, pool.length - open.length) };
+}
+function drawView() {
+  const m = T.month, rows = draftOf(m), saved = !!D().assign[m] && !T.drafts[m];
+  const prev = D().assign[G.addMonth(m, -1)] || [];
+  const prevOf = Object.fromEntries(prev.filter(r => r.sid).map(r => [r.sid, label(r)]));
+  const used = rows.filter(r => r.sid).map(r => r.sid);
+  const dup = used.filter((x, i) => used.indexOf(x) !== i);
+  const none = D().students.filter(s => !used.includes(s.id));
+  const emptySeats = rows.filter(r => !r.sid).length;
+  return `<div class="bar"><h2>${m.slice(0, 4)}년 ${G.monthLabel(m)} 직업</h2>
+      <button class="ghost sm" data-act="monMove" data-v="-1" aria-label="지난달">◀</button>
+      <button class="ghost sm" data-act="monMove" data-v="1" aria-label="다음 달">▶</button></div>
+    <div class="paybox">
+      <p>${saved ? '저장된 배정이에요.' : T.drafts[m] ? '<b>아직 저장하지 않았어요.</b> 확인한 뒤 저장해 주세요.' : '아직 이 달 배정이 없어요.'}
+      「뽑기」를 누르면 지난달과 같은 직업이 되도록 겹치지 않게 섞어요. 고정 직업(리더 등)은 그대로 두고, 칸을 눌러 직접 바꿀 수도 있어요.</p>
+      <button class="ghost" data-act="reseat">직업 칸 새로 만들기</button><button class="stream" data-act="draw">뽑기</button><button class="coral" data-act="saveDraw" ${T.drafts[m] ? '' : 'disabled'}>저장</button>
+    </div>
+    ${dup.length ? `<p class="pill bad" style="margin-bottom:10px">두 자리에 들어간 학생: ${[...new Set(dup)].map(nm).map(esc).join(', ')}</p>` : ''}
+    ${none.length ? `<p class="pill sun" style="margin-bottom:10px">직업이 없는 학생: ${none.map(s => esc(s.name)).join(', ')}</p>` : ''}
+    ${emptySeats ? `<p class="small mute">빈 자리 ${emptySeats}개 (학생보다 자리가 많으면 생겨요. 「직업 관리」에서 사용하지 않을 직업을 끌 수 있어요.)</p>` : ''}
+    <div class="scroll"><table class="stack"><thead><tr><th>직업</th><th>학생</th><th>지난달</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr><td>${J()[r.j]?.fixed ? '<span class="pill sun">고정</span> ' : ''}${esc(label(r))}</td>
+        <td><select data-act="seat" data-i="${i}" aria-label="${esc(label(r))} 학생" style="min-height:40px;padding:4px 8px">${studentOpts(r.sid)}</select></td>
+        <td class="small mute">${esc(prevOf[r.sid] || '')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+/* 꿈 은행 */
+function bankView() {
+  const S = D().students, bal = D().bal, presets = D().laws.filter(l => l.amt !== '' && l.amt !== 0);
+  const tx = D().tx.filter(t => !T.txFilter || t.sid === T.txFilter).slice(0, 150);
+  const total = S.reduce((s, x) => s + (bal[x.id] || 0), 0);
+  return `<div class="bar"><h2>꿈 은행</h2><span class="mute">마을 전체 꿈 <b class="dream">${total}</b></span></div>
+    <div class="two">
+      <div class="card">
+        <h3>꿈 주기 · 벌금 매기기</h3>
+        <p class="small mute" style="margin:0 0 6px">학생을 고르세요 (여러 명 가능)</p>
+        <div class="row" style="margin-bottom:8px"><button class="ghost sm" data-act="selAll">모두</button><button class="ghost sm" data-act="selNone">모두 해제</button></div>
+        <div class="chips">${S.map(s => `<button data-act="sel" data-v="${esc(s.id)}" aria-pressed="${T.sel.includes(s.id)}">${face(s.look)}${s.no} ${esc(s.name)}</button>`).join('')}</div>
+        <label for="txPreset">법률에서 고르기</label>
+        <select id="txPreset" data-act="preset"><option value="">직접 적기</option>${presets.map(l => `<option value="${esc(l.id)}">${esc(l.title)} (${l.amt > 0 ? '+' : ''}${l.amt})</option>`).join('')}</select>
+        <div class="form2">
+          <div><label for="txAmt">꿈 (빼려면 -)</label><input id="txAmt" type="number" step="1" placeholder="예: 2 또는 -1"></div>
+          <div><label for="txKind">종류</label><select id="txKind"><option>상금</option><option>벌금</option><option>월급</option><option>복권</option><option>문구점</option><option>주식</option><option>로또</option><option>기타</option></select></div>
+        </div>
+        <label for="txMemo">내용</label><input id="txMemo" maxlength="100" placeholder="예: 학급회의 발표 상">
+        <div class="row end"><button class="coral" data-act="tx">기록하기</button></div>
+      </div>
+      <div class="card">
+        <h3>통장 잔액</h3>
+        <div class="scroll"><table><thead><tr><th>번호</th><th>이름</th><th class="num">꿈</th></tr></thead><tbody>
+          ${S.map(s => `<tr><td>${s.no}</td><td>${esc(s.name)}</td><td class="num"><b>${bal[s.id] || 0}</b></td></tr>`).join('')}
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:30px"><h2 style="font-size:26px">최근 기록</h2>
+      <select id="txFilter" data-act="txFilter" style="width:auto">${studentOpts(T.txFilter, '모든 학생')}</select></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>학생</th><th>종류</th><th>내용</th><th class="num">꿈</th><th></th></tr></thead><tbody>
+      ${tx.map(t => `<tr><td>${esc(t.d)}</td><td>${esc(nm(t.sid) || '(지운 학생)')}</td><td>${esc(t.k)}</td><td>${esc(t.memo)}</td><td class="num ${t.amt > 0 ? 'plus' : 'minus'}">${t.amt > 0 ? '+' : ''}${t.amt}</td>
+        <td><button class="ghost sm" data-act="txDel" data-v="${esc(t.id)}">지우기</button></td></tr>`).join('')}
+    </tbody></table></div>
+    ${tx.length ? '' : '<p class="mute">기록이 없어요.</p>'}
+    <p class="small mute" style="margin-top:12px">모든 기록은 구글 시트 「통장」 탭에도 그대로 남아 있어요.</p>`;
+}
+
+/* 학생 명부 */
+function studentsView() {
+  T.roster = T.roster || D().students.map(s => ({ id: s.id, no: s.no, name: s.name, pin: s.pin }));
+  const R = T.roster;
+  return `<div class="bar"><h2>학생 명부</h2><button class="ghost" data-act="slips">비밀번호 쪽지 인쇄</button></div>
+    <div class="two">
+      <div class="card">
+        <div class="scroll"><table class="roster"><thead><tr><th style="width:80px">번호</th><th>이름</th><th style="width:110px">비밀번호</th><th></th></tr></thead><tbody>
+          ${R.map((s, i) => `<tr><td><input data-r="${i}" data-k="no" value="${esc(s.no)}" inputmode="numeric" aria-label="번호"></td>
+            <td><input data-r="${i}" data-k="name" value="${esc(s.name)}" aria-label="이름"></td>
+            <td><input data-r="${i}" data-k="pin" value="${esc(s.pin)}" inputmode="numeric" maxlength="4" placeholder="자동" aria-label="비밀번호"></td>
+            <td><button class="ghost sm" data-act="rosterDel" data-v="${i}">빼기</button></td></tr>`).join('')}
+        </tbody></table></div>
+        ${R.length ? '' : '<p class="mute">아직 학생이 없어요. 오른쪽에 명단을 붙여 넣어 보세요.</p>'}
+        <div class="row end"><button class="ghost" data-act="rosterAdd">한 명 더</button><button class="coral" data-act="rosterSave">명부 저장</button></div>
+      </div>
+      <div class="card">
+        <h3>명단 한꺼번에 넣기</h3>
+        <p class="small mute">한 줄에 한 명씩 「번호 이름」으로 적어요. 비밀번호는 비워 두면 숫자 4개로 자동으로 만들어져요.</p>
+        <textarea id="bulk" placeholder="1 김가람&#10;2 이슬기&#10;3 박다슬"></textarea>
+        <div class="row end"><button class="ghost" data-act="bulk">아래에 추가</button></div>
+        <p class="small mute">학생을 빼도 통장 기록은 시트에 남아요. 저장하기 전까지는 바뀌지 않아요.</p>
+      </div>
+    </div>`;
+}
+
+/* 직업 관리 */
+function jobsView() {
+  return `<div class="bar"><h2>직업 관리</h2><button data-act="jobEdit" data-v="">새 직업</button></div>
+    <p class="mute">「사용」을 끈 직업은 직업소와 뽑기에서 빠져요. 「고정」 직업은 뽑기 때 섞지 않고 선생님이 정해요(리더 등). 지금 쓰는 자리 ${seatsOf(D().jobs).length}개 · 학생 ${D().students.length}명</p>
+    <div class="grid" style="margin-top:14px">${D().jobs.map(j => `<div class="card jobrow ${j.use ? '' : 'off'}">
+      <div class="badge">${icon(j.icon)}</div>
+      <div style="flex:1"><h3 style="margin:0">${esc(j.name)}</h3>
+        <p class="small" style="margin:2px 0 6px"><span class="dream">하루 ${j.pay}</span> · ${Math.max(j.seats, j.slots.length)}자리 ${j.fixed ? '<span class="pill sun">고정</span>' : ''} ${j.use ? '<span class="pill good">사용</span>' : '<span class="pill">쉬는 중</span>'}</p>
+        <p class="small mute" style="margin:0 0 8px">${esc(j.desc)}</p>
+        <div class="row"><button class="sm" data-act="jobEdit" data-v="${esc(j.id)}">고치기</button><button class="sm ghost" data-act="jobToggle" data-v="${esc(j.id)}">${j.use ? '쉬게 하기' : '사용하기'}</button></div>
+      </div></div>`).join('')}</div>`;
+}
+function jobForm(j) {
+  j = j || { id: '', name: '', icon: 'person', pay: 1, seats: 1, slots: [], fixed: false, use: true, desc: '', todo: [], order: D().jobs.length + 1 };
+  T.jobIcon = j.icon;
+  modal(`<h3>${j.id ? '직업 고치기' : '새 직업'}</h3>
+    <div class="form2">
+      <div><label for="jName">이름</label><input id="jName" value="${esc(j.name)}"></div>
+      <div><label for="jPay">하루 꿈</label><input id="jPay" type="number" min="0" value="${j.pay}"></div>
+      <div><label for="jSeats">자리 수</label><input id="jSeats" type="number" min="1" value="${j.seats}"></div>
+      <div><label for="jOrder">순서</label><input id="jOrder" type="number" value="${j.order}"></div>
+    </div>
+    <label>아이콘</label><div class="iconpick" id="jIcons">${G.ICON_KEYS.map(k => `<button type="button" data-act="jIcon" data-v="${k}" aria-pressed="${k === j.icon}" aria-label="${k}">${icon(k)}</button>`).join('')}</div>
+    <label for="jDesc">소개</label><input id="jDesc" value="${esc(j.desc)}">
+    <label for="jTodo">할 일 (한 줄에 하나)</label><textarea id="jTodo">${esc(j.todo.join('\n'))}</textarea>
+    <label for="jSlots">세부 자리 (여러 명이 나눠 맡을 때 한 줄에 하나, 예: 교실 앞 쓸기)</label><textarea id="jSlots" style="min-height:80px">${esc(j.slots.join('\n'))}</textarea>
+    <div class="row" style="margin-top:10px"><label class="inline"><input type="checkbox" id="jUse" ${j.use ? 'checked' : ''}> 사용</label><label class="inline"><input type="checkbox" id="jFixed" ${j.fixed ? 'checked' : ''}> 고정 (뽑기에서 빼기)</label></div>
+    <div class="row end">${j.id ? `<button class="ghost" data-act="jobDel" data-v="${esc(j.id)}" style="margin-right:auto">지우기</button>` : ''}<button class="ghost" data-close>닫기</button><button id="jSave" data-act="jobSave" data-v="${esc(j.id)}">저장</button></div>`);
+}
+
+/* 법률 관리 */
+function lawsView() {
+  const L = D().laws; let n = 0;
+  return `<div class="bar"><h2>법률 관리</h2><button data-act="lawEdit" data-v="">새 조항</button></div>
+    <p class="mute">「꿈」 칸에 -1처럼 적으면 벌금, 1처럼 적으면 상금이 돼요. 그런 조항은 꿈 은행에서 바로 고를 수 있어요.</p>
+    ${[1, 2, 3, 4, 5].map(ch => { const list = L.filter(l => l.ch === ch); return list.length ? `<h3 style="margin-top:24px;color:var(--moss)">${CH[ch]}</h3>${list.map(l => `<div class="law"><span class="no">제${++n}조</span><div><h4>${esc(l.title)} ${l.amt !== '' && l.amt !== 0 ? `<span class="pill ${l.amt < 0 ? 'bad' : 'good'}">${l.amt > 0 ? '+' : ''}${l.amt}</span>` : ''} <button class="sm ghost" data-act="lawEdit" data-v="${esc(l.id)}">고치기</button></h4><p>${esc(l.body)}</p></div></div>`).join('')}` : ''; }).join('')}`;
+}
+function lawForm(l) {
+  l = l || { id: '', ch: 4, order: 99, title: '', body: '', amt: '' };
+  modal(`<h3>${l.id ? '조항 고치기' : '새 조항'}</h3>
+    <div class="form2">
+      <div><label for="lCh">장</label><select id="lCh">${[1, 2, 3, 4, 5].map(c => `<option value="${c}" ${c === l.ch ? 'selected' : ''}>${CH[c]}</option>`).join('')}</select></div>
+      <div><label for="lOrder">장 안의 순서</label><input id="lOrder" type="number" value="${l.order}"></div>
+      <div><label for="lAmt">꿈 (벌금 -, 상금 +, 없으면 비움)</label><input id="lAmt" type="number" value="${l.amt}"></div>
+    </div>
+    <label for="lTitle">제목</label><input id="lTitle" value="${esc(l.title)}">
+    <label for="lBody">내용</label><textarea id="lBody">${esc(l.body)}</textarea>
+    <div class="row end">${l.id ? `<button class="ghost" data-act="lawDel" data-v="${esc(l.id)}" style="margin-right:auto">지우기</button>` : ''}<button class="ghost" data-close>닫기</button><button data-act="lawSave" data-v="${esc(l.id)}">저장</button></div>`);
+}
+
+/* 옷가게 관리 */
+function shopView() {
+  const items = D().shop;
+  return `<div class="bar"><h2>옷가게 관리</h2></div>
+    <p class="mute">값을 바꾸거나 「판매」를 끄면 바로 학생 옷가게에 반영돼요. 꿈 0개짜리는 모두가 처음부터 가진 기본 물건이에요.</p>
+    ${[...G.CATS, ...G.HOME_CATS].map(([c, n]) => `<h3 style="margin-top:22px">${n}</h3><div class="scroll"><table class="thumbs"><tbody>${items.filter(i => i.c === c).map(i => `<tr>
+      <td style="width:76px">${c === 'furn' ? `<div style="width:64px">${G.furnArt(i.id)}</div>` : c === 'wall' || c === 'floor' ? `<div style="width:56px">${G.swatchSvg(c, i.id)}</div>` : ['hat', 'face', 'hair', 'hc'].includes(c) ? face({ [c]: i.id }) : person({ [c]: i.id }, { nobg: c !== 'bg' && c !== 'pet' })}</td>
+      <td><b>${esc(i.n)}</b></td>
+      <td style="width:130px"><input type="number" min="0" value="${i.p}" data-act="price" data-v="${esc(i.id)}" aria-label="${esc(i.n)} 값" style="min-height:40px"></td>
+      <td style="width:110px"><label class="inline"><input type="checkbox" data-act="sale" data-v="${esc(i.id)}" ${i.sale ? 'checked' : ''}> 판매</label></td></tr>`).join('')}</tbody></table></div>`).join('')}`;
+}
+
+/* 문구점·슈퍼 */
+function storeView() {
+  const G2 = D().goods, O = D().orders, wait = O.filter(o => o.status === '받기 전');
+  return `<div class="bar"><h2>문구점·슈퍼</h2><button data-act="goodsEdit" data-v="">새 물건</button></div>
+    <p class="mute">학생이 꿈으로 사면 아래 「줄 물건」에 올라와요. 물건을 건네주고 「줬어요」를 눌러 주세요. 「취소」하면 꿈을 돌려주고 재고도 하나 늘어요.</p>
+    <h3 style="margin-top:18px">줄 물건 <span class="pill sun">${wait.length}</span></h3>
+    ${wait.length ? `<div class="scroll"><table class="stack"><thead><tr><th>시각</th><th>학생</th><th>물건</th><th class="num">꿈</th><th></th></tr></thead><tbody>
+      ${wait.map(o => `<tr><td>${esc(o.t)}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.gname)}</td><td class="num">${o.price}</td><td><div class="row" style="gap:6px"><button class="sm" data-act="order" data-v="${esc(o.id)}" data-s="받음">줬어요</button><button class="sm ghost" data-act="order" data-v="${esc(o.id)}" data-s="취소">취소</button></div></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="mute">지금 줄 물건이 없어요.</p>'}
+    <h3 style="margin-top:26px">파는 물건</h3>
+    <div class="grid">${G2.map(g => `<div class="card jobrow ${g.sale ? '' : 'off'}"><div class="badge" style="width:64px;height:64px">${G.goodsSvg(g.icon)}</div>
+      <div style="flex:1"><h3 style="margin:0">${esc(g.name)}</h3><p class="small" style="margin:2px 0 6px"><span class="dream">${g.price}</span> · 재고 ${g.stock}개 · <span style="white-space:nowrap">${esc(g.kind)}</span> ${g.sale ? '<span class="pill good">파는 중</span>' : '<span class="pill">안 팔아요</span>'}</p>
+      <button class="sm" data-act="goodsEdit" data-v="${esc(g.id)}">고치기</button></div></div>`).join('')}</div>
+    <h3 style="margin-top:26px">지난 주문</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>시각</th><th>학생</th><th>물건</th><th class="num">꿈</th><th>상태</th><th></th></tr></thead><tbody>
+      ${O.filter(o => o.status !== '받기 전').slice(0, 100).map(o => `<tr><td>${esc(o.t)}</td><td>${esc(o.name)}</td><td>${esc(o.gname)}</td><td class="num">${o.price}</td><td>${o.status === '받음' ? '<span class="pill good">줬어요</span>' : '<span class="pill">취소</span>'}</td><td>${o.status === '받음' ? `<button class="sm ghost" data-act="order" data-v="${esc(o.id)}" data-s="받기 전">안 줬어요</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+function goodsForm(g) {
+  g = g || { id: '', name: '', icon: 'gift', price: 3, stock: 10, kind: '문구점', sale: true, desc: '', order: D().goods.length + 1 };
+  T.goodsIcon = g.icon;
+  modal(`<h3>${g.id ? '물건 고치기' : '새 물건'}</h3>
+    <div class="form2">
+      <div><label for="gName">이름</label><input id="gName" value="${esc(g.name)}"></div>
+      <div><label for="gKind">가게</label><select id="gKind"><option ${g.kind === '문구점' ? 'selected' : ''}>문구점</option><option ${g.kind === '슈퍼' ? 'selected' : ''}>슈퍼</option></select></div>
+      <div><label for="gPrice">꿈</label><input id="gPrice" type="number" min="0" value="${g.price}"></div>
+      <div><label for="gStock">재고</label><input id="gStock" type="number" min="0" value="${g.stock}"></div>
+      <div><label for="gOrder">순서</label><input id="gOrder" type="number" value="${g.order}"></div>
+    </div>
+    <label>그림</label><div class="iconpick" id="gIcons" style="grid-template-columns:repeat(auto-fill,minmax(56px,1fr))">${G.GOODS_ICONS.map(k => `<button type="button" data-act="gIcon" data-v="${k}" aria-pressed="${k === g.icon}" style="min-height:56px;padding:4px">${G.goodsSvg(k)}</button>`).join('')}</div>
+    <label for="gDesc">설명</label><input id="gDesc" value="${esc(g.desc)}">
+    <label class="inline" style="margin-top:10px"><input type="checkbox" id="gSale" ${g.sale ? 'checked' : ''}> 지금 팔기</label>
+    <div class="row end">${g.id ? `<button class="ghost" data-act="goodsDel" data-v="${esc(g.id)}" style="margin-right:auto">지우기</button>` : ''}<button class="ghost" data-close>닫기</button><button data-act="goodsSave" data-v="${esc(g.id)}">저장</button></div>`);
+}
+
+/* 게시판 */
+function boardView() {
+  const B = D().board;
+  return `<div class="bar"><h2>마을 게시판</h2><span class="mute">${D().cfg['게시판승인'] === 'O' ? '선생님이 보이기를 눌러야 학생들에게 보여요' : '학생 글이 바로 보여요'}</span></div>
+    ${B.length ? `<div class="grid">${B.map(b => `<div class="card msg ${b.show ? '' : 'read'}"><p class="small mute" style="margin:0 0 4px">${esc(b.t)} · <b>${esc(b.name)}</b> ${b.show ? '<span class="pill good">보이는 중</span>' : '<span class="pill sun">숨김</span>'}</p><p>${esc(b.text)}</p>
+      <div class="row"><button class="sm ${b.show ? 'ghost' : ''}" data-act="bShow" data-v="${esc(b.id)}" data-r="${b.show ? 0 : 1}">${b.show ? '숨기기' : '보이기'}</button><button class="sm ghost" data-act="bDel" data-v="${esc(b.id)}">지우기</button></div></div>`).join('')}</div>` : '<p class="mute">아직 글이 없어요.</p>'}`;
+}
+
+/* 상담함, 라디오 */
+function counselView() {
+  const L = D().counsel;
+  return `<div class="bar"><h2>비밀 상담함</h2><span class="mute">안 읽은 글 ${L.filter(m => !m.read).length}개</span></div>
+    <p class="small mute">이 글은 선생님 관리실과 구글 시트 「상담」 탭에서만 보여요.</p>
+    ${L.length ? `<div class="grid">${L.map(m => `<div class="card msg ${m.read ? 'read' : ''}">
+      <p class="small mute" style="margin:0 0 4px">${esc(m.t)} · <b>${esc(m.name)}</b>${m.topics ? ` · ${esc(m.topics)}` : ''}</p>
+      <p>${esc(m.text)}</p>
+      <div class="row"><button class="sm ${m.read ? 'ghost' : ''}" data-act="cRead" data-v="${esc(m.id)}" data-r="${m.read ? 0 : 1}">${m.read ? '안 읽음으로' : '읽었어요'}</button><button class="sm ghost" data-act="cDel" data-v="${esc(m.id)}">지우기</button></div>
+    </div>`).join('')}</div>` : '<div class="card empty"><img src="../img/logo.png" alt=""><p>아직 들어온 고민이 없어요.</p></div>'}`;
+}
+function radioView() {
+  const L = D().radio;
+  return `<div class="bar"><h2>보이는 라디오 신청 목록</h2></div>
+    ${L.length ? `<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>신청한 학생</th><th>신청곡</th><th>상태</th><th></th></tr></thead><tbody>
+      ${L.map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.name)}</td><td><b>${esc(r.song)}</b></td><td>${r.played ? '<span class="pill good">틀었어요</span>' : '<span class="pill">기다림</span>'}</td>
+      <td><div class="row" style="gap:6px"><button class="sm ghost" data-act="rPlay" data-v="${esc(r.id)}" data-r="${r.played ? 0 : 1}">${r.played ? '안 틀었음' : '틀었어요'}</button><button class="sm ghost" data-act="rDel" data-v="${esc(r.id)}">지우기</button></div></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="mute">신청곡이 없어요.</p>'}`;
+}
+
+/* 설정 */
+function settingsView() {
+  const c = D().cfg, jobOpts = v => D().jobs.map(j => `<option value="${esc(j.id)}" ${j.id === String(v) ? 'selected' : ''}>${esc(j.name)}</option>`).join('');
+  const studentUrl = new URL('../', location.href).href;
+  return `<div class="bar"><h2>설정</h2></div>
+    <div class="two">
+      <div class="card">
+        <h3>마을 정보</h3>
+        <div class="form2">
+          <div><label for="cName">마을 이름</label><input id="cName" value="${esc(c['마을이름'])}"></div>
+          <div><label for="cClass">학급</label><input id="cClass" value="${esc(c['학급'])}"></div>
+          <div><label for="cT">선생님 이름</label><input id="cT" value="${esc(c['교사이름'])}"></div>
+        </div>
+        <label for="cGoal">이번 달 생활목표</label><input id="cGoal" value="${esc(c['생활목표'])}">
+        <label for="cNote">오늘의 알림</label><input id="cNote" value="${esc(c['알림'])}">
+        <h3 style="margin-top:20px">꿈 규칙</h3>
+        <div class="form2">
+          <div><label for="cTax">직업 안 했을 때 세금</label><input id="cTax" type="number" min="0" value="${c['세금']}"></div>
+          <div><label for="cCover">대신했을 때 대체 수당</label><input id="cCover" type="number" min="0" value="${c['대체수당']}"></div>
+          <div><label for="cSub1">결석하면 먼저 대신할 직업</label><select id="cSub1">${jobOpts(c['대체1'])}</select></div>
+          <div><label for="cSub2">그 사람도 없으면</label><select id="cSub2">${jobOpts(c['대체2'])}</select></div>
+        </div>
+        <h3 style="margin-top:20px">놀이터와 게시판</h3>
+        <div class="form2">
+          <div><label for="cTree">하루 나무 흔들기</label><input id="cTree" type="number" min="0" value="${c['나무횟수']}"></div>
+          <div><label for="cFish">하루 낚시</label><input id="cFish" type="number" min="0" value="${c['낚시횟수']}"></div>
+          <div><label for="cPosts">하루 게시글</label><input id="cPosts" type="number" min="0" value="${c['게시글횟수']}"></div>
+        </div>
+        <label class="inline" style="margin-top:12px"><input type="checkbox" id="cApprove" ${c['게시판승인'] === 'O' ? 'checked' : ''}> 게시판 글은 선생님이 보이기를 눌러야 보이게 하기</label>
+        <div class="row end"><button class="coral" data-act="cfgSave">저장</button></div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>학생 사이트 주소</h3>
+          <p><a href="${esc(studentUrl)}" target="_blank" rel="noopener">${esc(studentUrl)}</a></p>
+          <p class="small mute">학생들은 번호와 비밀번호 4자리로 들어가요. 관리실 주소는 학생들에게 알려 주지 마세요.</p>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>선생님 비밀번호 바꾸기</h3>
+          <label for="nPw1">새 비밀번호</label><input id="nPw1" type="password" autocomplete="new-password">
+          <label for="nPw2">한 번 더</label><input id="nPw2" type="password" autocomplete="new-password">
+          <div class="row end"><button data-act="pwSave">바꾸기</button></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ───── 불러오기 ───── */
+async function load(quiet) {
+  const r = await tcall('tstate', { date: T.date });
+  T.d = r;
+  if (!quiet) T.force = true;
+  render();
+}
+function logout() { T.pw = ''; T.d = null; sessionStorage.removeItem('garam_t'); G.store.del('garam_t'); T.force = true; render(); }
+async function setDay(sid, patch) { const r = await tcall('tsetDay', { date: T.date, sid, patch }); D().day = r.day; render(); }
+async function changeDate(d) { T.date = d; T.force = true; const r = await tcall('tday', { date: d }); D().day = r.day; T.force = true; render(); }
+
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'tLogin') return;
+  e.preventDefault();
+  T.pw = $('#tPw').value;
+  const keep = $('#tKeep').checked;
+  act($('#tGo'), async () => {
+    await load();
+    sessionStorage.setItem('garam_t', T.pw);
+    if (keep) G.store.set('garam_t', T.pw);
+    toast('관리실에 들어왔어요.');
+  });
+});
+
+document.addEventListener('change', e => {
+  const el = e.target, a = el.dataset.act;
+  if (el.id === 'dayPick' && el.value) return act(null, () => changeDate(el.value));
+  if (a === 'cover') return act(el, () => setDay(el.dataset.sid, { cover: el.value }));
+  if (a === 'seat') { const m = T.month; const rows = draftOf(m).map(r => ({ ...r })); rows[+el.dataset.i].sid = el.value; T.drafts[m] = rows; T.force = true; return render(); }
+  if (a === 'preset') { const l = D().laws.find(x => x.id === el.value); if (l) { $('#txAmt').value = l.amt; $('#txKind').value = l.amt < 0 ? '벌금' : '상금'; $('#txMemo').value = l.title; } return; }
+  if (a === 'txFilter') { T.txFilter = el.value; T.force = true; return render(); }
+  if (a === 'price' || a === 'sale') {
+    const id = el.dataset.v, row = el.closest('tr');
+    const p = Number(row.querySelector('[data-act=price]').value || 0), sale = row.querySelector('[data-act=sale]').checked;
+    return act(null, async () => { const r = await tcall('tshop', { item: { id, p, sale } }); D().shop = r.shop; toast('옷가게에 반영했어요.'); });
+  }
+});
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.r !== undefined && el.dataset.k && T.roster) T.roster[+el.dataset.r][el.dataset.k] = el.value;
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+  const a = b.dataset.act, v = b.dataset.v;
+  switch (a) {
+    case 'logout': logout(); break;
+    case 'dayMove': { const [y, m, d] = T.date.split('-').map(Number); const n = new Date(y, m - 1, d + Number(v)); act(b, () => changeDate(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`)); break; }
+    case 'dayToday': act(b, () => changeDate(G.today())); break;
+    case 'day': {
+      const f = b.dataset.f; let val = v === 'true' ? true : v === 'false' ? false : Number(v);
+      const r = D().day.rows.find(x => x.sid === b.dataset.sid);
+      if (f !== 'absent' && r && r[f] === val) val = null;
+      act(b, () => setDay(b.dataset.sid, { [f]: val }));
+      break;
+    }
+    case 'allDone': {
+      const list = D().day.rows.filter(r => r.sid && !r.absent && r.done === null).map(r => ({ sid: r.sid, patch: { done: 1 } }));
+      act(b, async () => { const r = await tcall('tsetDayMany', { date: T.date, list }); D().day = r.day; render(); });
+      break;
+    }
+    case 'pay': G.confirm('꿈을 지급할까요?', `${G.dateLabel(T.date)} 검사 결과대로 월급과 세금을 꿈 통장에 기록해요.`, '지급하기').then(ok => ok && act(b, async () => { const r = await tcall('tpay', { date: T.date }); Object.assign(D(), { day: r.day, bal: r.bal, tx: r.tx }); render(); toast(`${r.count}건을 기록했어요.`); })); break;
+    case 'unpay': G.confirm('지급을 취소할까요?', '이 날 지급한 월급·세금·대체 수당 기록을 모두 지워요.', '취소하기').then(ok => ok && act(b, async () => { const r = await tcall('tunpay', { date: T.date }); Object.assign(D(), { day: r.day, bal: r.bal, tx: r.tx }); render(); toast('지급을 취소했어요.'); })); break;
+
+    case 'monMove': T.month = G.addMonth(T.month, Number(v)); T.force = true; render(); break;
+    case 'draw': {
+      if (!D().students.length) return toast('학생 명부를 먼저 채워 주세요.', true);
+      const r = drawJobs(T.month); T.force = true; render();
+      toast(r.repeats ? `뽑았어요. 지난달과 같은 직업 ${r.repeats}명은 어쩔 수 없었어요.` : '뽑았어요! 확인하고 저장해 주세요.');
+      if (r.extra) toast(`자리보다 학생이 ${r.extra}명 많아요. 「직업 관리」에서 자리를 늘려 주세요.`, true);
+      break;
+    }
+    case 'reseat': G.confirm('직업 칸을 새로 만들까요?', '지금 「직업 관리」 설정대로 칸을 다시 만들고, 넣어 둔 학생은 비워요. 저장하기 전까지 바뀌지 않아요.', '새로 만들기').then(ok => { if (ok) { T.drafts[T.month] = seatsOf(D().jobs); T.force = true; render(); } }); break;
+    case 'saveDraw': act(b, async () => { const m = T.month; await tcall('tassign', { month: m, rows: T.drafts[m] }); D().assign[m] = T.drafts[m]; delete T.drafts[m]; await load(true); toast(`${G.monthLabel(m)} 직업을 저장했어요. 학생 사이트에 바로 보여요.`); }); break;
+
+    case 'sel': T.sel = T.sel.includes(v) ? T.sel.filter(x => x !== v) : [...T.sel, v]; b.setAttribute('aria-pressed', T.sel.includes(v)); break;
+    case 'selAll': T.sel = D().students.map(s => s.id); document.querySelectorAll('[data-act=sel]').forEach(x => x.setAttribute('aria-pressed', 'true')); break;
+    case 'selNone': T.sel = []; document.querySelectorAll('[data-act=sel]').forEach(x => x.setAttribute('aria-pressed', 'false')); break;
+    case 'tx': {
+      const amt = Number($('#txAmt').value), kind = $('#txKind').value, memo = $('#txMemo').value.trim();
+      if (!T.sel.length) return toast('학생을 골라 주세요.', true);
+      if (!amt) return toast('꿈 개수를 적어 주세요.', true);
+      act(b, async () => { const r = await tcall('ttx', { sids: T.sel, amt, kind, memo }); Object.assign(D(), { bal: r.bal, tx: r.tx }); T.force = true; render(); toast(`${T.sel.length}명에게 기록했어요.`); });
+      break;
+    }
+    case 'txDel': G.confirm('이 기록을 지울까요?', '지우면 그 학생의 꿈이 기록 전으로 돌아가요.', '지우기').then(ok => ok && act(b, async () => { const r = await tcall('ttxDel', { id: v }); Object.assign(D(), { bal: r.bal, tx: r.tx }); render(); })); break;
+
+    case 'rosterAdd': T.roster.push({ id: '', no: (Math.max(0, ...T.roster.map(s => +s.no || 0)) + 1), name: '', pin: '' }); T.force = true; render(); break;
+    case 'rosterDel': T.roster.splice(+v, 1); T.force = true; render(); break;
+    case 'bulk': {
+      const lines = $('#bulk').value.split('\n').map(x => x.trim()).filter(Boolean);
+      lines.forEach(l => { const m = l.match(/^(\d+)[\s.,)\]번]*\s*(.+)$/); if (m) T.roster.push({ id: '', no: +m[1], name: m[2].trim(), pin: '' }); else T.roster.push({ id: '', no: T.roster.length + 1, name: l, pin: '' }); });
+      T.roster.sort((x, y) => x.no - y.no); T.force = true; render(); toast(`${lines.length}명을 넣었어요. 「명부 저장」을 눌러야 저장돼요.`);
+      break;
+    }
+    case 'rosterSave': act(b, async () => { await tcall('tstudents', { list: T.roster }); T.roster = null; await load(); toast('명부를 저장했어요.'); }); break;
+    case 'slips': {
+      const S = D().students, c = D().cfg;
+      modal(`<div class="noprint row" style="margin-bottom:12px"><b style="margin-right:auto">비밀번호 쪽지</b><button class="ghost" data-close>닫기</button><button onclick="window.print()">인쇄</button></div>
+        <div class="slips">${S.map(s => `<div class="slip">${esc(c['마을이름'] || '가람슬기')} 마을<b>${s.no}번 ${esc(s.name)}</b>비밀번호 <b>${esc(s.pin)}</b></div>`).join('')}</div>`);
+      break;
+    }
+
+    case 'jobEdit': jobForm(D().jobs.find(j => j.id === v)); break;
+    case 'jIcon': T.jobIcon = v; document.querySelectorAll('#jIcons button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); break;
+    case 'jobSave': {
+      const job = { id: v, name: $('#jName').value, icon: T.jobIcon, pay: Number($('#jPay').value), seats: Number($('#jSeats').value), order: Number($('#jOrder').value), desc: $('#jDesc').value,
+        todo: $('#jTodo').value.split('\n').map(x => x.trim()).filter(Boolean), slots: $('#jSlots').value.split('\n').map(x => x.trim()).filter(Boolean), use: $('#jUse').checked, fixed: $('#jFixed').checked };
+      act(b, async () => { const r = await tcall('tjob', { job }); D().jobs = r.jobs; closeModal(); render(); toast('저장했어요.'); });
+      break;
+    }
+    case 'jobToggle': { const j = D().jobs.find(x => x.id === v); act(b, async () => { const r = await tcall('tjob', { job: { ...j, use: !j.use } }); D().jobs = r.jobs; render(); }); break; }
+    case 'jobDel': G.confirm('직업을 지울까요?', '쉬게 하기로 두면 나중에 다시 쓸 수 있어요. 지우면 되돌릴 수 없어요.', '지우기').then(ok => ok && act(null, async () => { const r = await tcall('tjobDel', { id: v }); D().jobs = r.jobs; render(); })); break;
+
+    case 'lawEdit': lawForm(D().laws.find(l => l.id === v)); break;
+    case 'lawSave': {
+      const law = { id: v, ch: Number($('#lCh').value), order: Number($('#lOrder').value), title: $('#lTitle').value, body: $('#lBody').value, amt: $('#lAmt').value === '' ? '' : Number($('#lAmt').value) };
+      act(b, async () => { const r = await tcall('tlaw', { law }); D().laws = r.laws; closeModal(); render(); toast('저장했어요.'); });
+      break;
+    }
+    case 'lawDel': G.confirm('조항을 지울까요?', '지우면 되돌릴 수 없어요.', '지우기').then(ok => ok && act(null, async () => { const r = await tcall('tlawDel', { id: v }); D().laws = r.laws; render(); })); break;
+
+    case 'goodsEdit': goodsForm(D().goods.find(g => g.id === v)); break;
+    case 'gIcon': T.goodsIcon = v; document.querySelectorAll('#gIcons button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); break;
+    case 'goodsSave': {
+      const goods = { id: v, name: $('#gName').value, kind: $('#gKind').value, price: Number($('#gPrice').value), stock: Number($('#gStock').value), order: Number($('#gOrder').value), icon: T.goodsIcon, desc: $('#gDesc').value, sale: $('#gSale').checked };
+      act(b, async () => { const r = await tcall('tgoods', { goods }); D().goods = r.goods; closeModal(); render(); toast('저장했어요.'); });
+      break;
+    }
+    case 'goodsDel': { const g = D().goods.find(x => x.id === v); G.confirm('물건을 지울까요?', '「지금 팔기」를 끄면 나중에 다시 팔 수 있어요. 지우면 되돌릴 수 없어요.', '지우기').then(ok => ok && act(null, async () => { const r = await tcall('tgoods', { goods: g, del: true }); D().goods = r.goods; render(); })); break; }
+    case 'order': {
+      const st = b.dataset.s;
+      const go = () => act(b, async () => { const r = await tcall('torder', { id: v, status: st }); Object.assign(D(), { orders: r.orders, goods: r.goods, bal: r.bal, tx: r.tx }); render(); toast(st === '취소' ? '취소하고 꿈을 돌려줬어요.' : '바꿨어요.'); });
+      if (st === '취소') G.confirm('주문을 취소할까요?', '학생에게 꿈을 돌려주고 재고를 하나 늘려요.', '취소하기').then(ok => ok && go()); else go();
+      break;
+    }
+    case 'bShow': act(b, async () => { const r = await tcall('tboard', { id: v, show: b.dataset.r === '1' }); D().board = r.board; render(); }); break;
+    case 'bDel': G.confirm('이 글을 지울까요?', '지우면 되돌릴 수 없어요.', '지우기').then(ok => ok && act(null, async () => { const r = await tcall('tboard', { id: v, del: true }); D().board = r.board; render(); })); break;
+    case 'cRead': act(b, async () => { await tcall('tcounsel', { id: v, read: b.dataset.r === '1' }); D().counsel.find(m => m.id === v).read = b.dataset.r === '1'; render(); }); break;
+    case 'cDel': G.confirm('이 글을 지울까요?', '지우면 되돌릴 수 없어요.', '지우기').then(ok => ok && act(null, async () => { await tcall('tcounsel', { id: v, del: true }); D().counsel = D().counsel.filter(m => m.id !== v); render(); })); break;
+    case 'rPlay': act(b, async () => { const r = await tcall('tradio', { id: v, played: b.dataset.r === '1' }); D().radio = r.radio; render(); }); break;
+    case 'rDel': act(b, async () => { const r = await tcall('tradio', { id: v, del: true }); D().radio = r.radio; render(); }); break;
+
+    case 'cfgSave': {
+      const cfg = { '마을이름': $('#cName').value, '학급': $('#cClass').value, '교사이름': $('#cT').value, '생활목표': $('#cGoal').value, '알림': $('#cNote').value, '세금': Number($('#cTax').value), '대체수당': Number($('#cCover').value), '대체1': $('#cSub1').value, '대체2': $('#cSub2').value, '나무횟수': Number($('#cTree').value), '낚시횟수': Number($('#cFish').value), '게시글횟수': Number($('#cPosts').value), '게시판승인': $('#cApprove').checked ? 'O' : '' };
+      act(b, async () => { const r = await tcall('tcfg', { cfg }); D().cfg = r.cfg; T.force = true; render(); toast('저장했어요.'); });
+      break;
+    }
+    case 'pwSave': {
+      const p1 = $('#nPw1').value, p2 = $('#nPw2').value;
+      if (p1.length < 4) return toast('4글자 이상으로 정해 주세요.', true);
+      if (p1 !== p2) return toast('두 번 적은 비밀번호가 달라요.', true);
+      act(b, async () => { await tcall('tcfg', { cfg: {}, newPw: p1 }); T.pw = p1; sessionStorage.setItem('garam_t', p1); if (G.store.get('garam_t')) G.store.set('garam_t', p1); $('#nPw1').value = $('#nPw2').value = ''; toast('비밀번호를 바꿨어요.'); });
+      break;
+    }
+  }
+});
+
+function route() {
+  const h = location.hash.replace('#', '');
+  T.tab = TABS.some(t => t[0] === h) ? h : 'today';
+  if (T.tab !== 'students') T.roster = null;
+  T.force = true; render(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+route();
+if (G.apiReady() && T.pw) act(null, () => load());
+}
+</script>
+</body>
+</html>

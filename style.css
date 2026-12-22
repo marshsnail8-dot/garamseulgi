@@ -1,0 +1,114 @@
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf5e6,#161b11);--card:light-dark(#fffdf6,#20281a);--ink:light-dark(#2d291e,#f2ebd7);--mute:light-dark(#6b634c,#b3ab92);
+--line:light-dark(#e4d9bb,#38422c);--moss:light-dark(#5d7027,#a7bf5e);--band:light-dark(#66792c,#2a3815);--bandink:#fbf5e6;
+--stream:light-dark(#2f7f8a,#73c6cd);--coral:light-dark(#d9583a,#ff8f6e);--sun:#f6c445;--soft:light-dark(#f1ead2,#2a3320);--good:light-dark(#3d8a4a,#7fd08c);--bad:light-dark(#c4412b,#ff8a72)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3,h4,button,.tab,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 14px}
+h3{font-size:22px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 10px}
+a{color:var(--stream)}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.band{padding-block:clamp(22px,4vw,48px)}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+
+/* 머리띠 */
+header.top{background:var(--band);color:var(--bandink)}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:76px;flex-wrap:wrap;padding-block:8px}
+header.top .logo{width:54px;height:auto}
+header.top .name{font-family:Jua,sans-serif;font-size:28px;line-height:1}
+header.top .name small{display:block;font-family:"Gowun Dodum",sans-serif;font-size:14px;opacity:.85;margin-top:4px}
+header.top .who{margin-left:auto;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:40px;padding:4px 14px 4px 4px}
+header.top .who svg.face{width:44px;height:44px;border-radius:50%;background:#fbf5e6}
+header.top .who b{font-family:Jua,sans-serif;font-weight:400;font-size:19px}
+.dream{display:inline-flex;align-items:center;gap:5px;font-family:Jua,sans-serif}
+.dream::before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c8,var(--sun) 60%,#d9a21f);box-shadow:0 0 0 2px rgba(0,0,0,.08)}
+nav.tabs{background:var(--band);border-top:1px solid rgba(255,255,255,.15)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs .wrap::-webkit-scrollbar{display:none}
+.tab{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--bandink);text-decoration:none;font-size:18px;padding:12px 14px;border-radius:12px 12px 0 0;opacity:.85;min-height:48px}
+.tab .ic{width:20px;height:20px}
+.tab[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tab:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+
+/* 기본 요소 */
+button,.btn{font-size:18px;border:0;border-radius:14px;padding:10px 18px;min-height:46px;background:var(--moss);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+button:hover{filter:brightness(1.07)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.coral{background:var(--coral)}
+button.stream{background:var(--stream)}
+button.sm{font-size:15px;min-height:38px;padding:6px 12px;border-radius:10px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:700;margin:10px 0 4px}
+label.inline{display:inline-flex;align-items:center;gap:8px;font-weight:400;margin:0}
+label.inline input{width:auto;min-height:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end;margin-top:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:14px;padding:2px 10px;border-radius:30px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pill.sun{background:#fbe7a4;color:#5c4200}
+.ic{width:24px;height:24px;flex:none}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty img{width:120px;opacity:.9}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-family:Jua,sans-serif;font-weight:400;font-size:16px;color:var(--mute)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.plus{color:var(--good)}.minus{color:var(--bad)}
+
+/* 알림, 창 */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--bad);color:#fff}
+#modal{position:fixed;inset:0;background:rgba(20,24,12,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+#modal.open{display:flex}
+#modal .sheet{background:var(--card);border-radius:22px;padding:22px;max-width:640px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.loading{display:flex;align-items:center;gap:12px;justify-content:center;padding:60px 16px;color:var(--mute);font-family:Jua,sans-serif;font-size:20px}
+.loading img{width:70px;animation:crawl 1.6s ease-in-out infinite}
+@keyframes crawl{50%{transform:translateX(14px)}}
+
+/* 캐릭터 */
+svg.person{display:block;width:100%;height:auto;border-radius:18px}
+svg.face{border-radius:50%}
+.av{width:min(100%,340px)}
+
+/* 직업 카드 */
+.job{display:flex;flex-direction:column;gap:8px}
+.job .head{display:flex;align-items:center;gap:12px}
+.job .badge{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--moss);display:grid;place-items:center;flex:none}
+.job .badge .ic{width:30px;height:30px}
+.job ul{margin:4px 0 0;padding-left:20px}
+.job li{margin:2px 0}
+.people{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:30px;padding:3px 12px 3px 3px;font-size:15px}
+.chip svg.face{width:30px;height:30px;background:var(--card)}
+
+/* 법전 */
+.law{display:grid;grid-template-columns:5.2em 1fr;gap:4px 14px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.law .no{font-family:Jua,sans-serif;color:var(--moss);font-size:19px}
+.law h4{font-size:19px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.law p{white-space:pre-line;margin:0}
+@media(max-width:600px){.law{grid-template-columns:1fr}}
+
+/* 냇물 장식 */
+.stream-edge{height:26px;background:var(--band);-webkit-mask:radial-gradient(18px 13px at 50% 0,#000 98%,transparent) 0 0/36px 26px repeat-x;mask:radial-gradient(18px 13px at 50% 0,#000 98%,transparent) 0 0/36px 26px repeat-x}
+
+footer{padding:30px 16px 40px;text-align:center;color:var(--mute);font-size:14px}
+
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+
+.badge .artimg,.iconpick .artimg{width:100%;height:100%;max-height:56px;object-fit:contain;display:block}

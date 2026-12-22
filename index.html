@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>가람슬기 마을</title>
+<meta name="description" content="가람슬기 마을 학생용 사이트">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{background:var(--band);color:var(--bandink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center}
+.welcome img.paint{width:min(100%,460px);justify-self:center;filter:drop-shadow(0 10px 0 rgba(0,0,0,.15))}
+.welcome form{background:var(--card);color:var(--ink);border-radius:22px;padding:20px;margin-top:18px;max-width:440px}
+.welcome form .row>*{flex:1 1 140px}
+.hero .date{font-size:18px;opacity:.9}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.welcome img.paint{order:-1;width:min(70%,320px)}}
+.pagehead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.pagehead h2{margin:0}
+.pagehead .art-mini{width:72px;flex:none}
+.pagehead .art-mini svg,.pagehead .art-mini img{width:100%;display:block}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.subtabs button{background:var(--soft);color:var(--ink);font-size:17px}
+.subtabs button[aria-pressed=true]{background:var(--moss);color:#fff}
+
+/* 마을 지도 */
+.mapband{background:#a9d27a;padding:0}
+.mapwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.map{position:relative;aspect-ratio:1200/780;min-width:820px;max-width:1240px;margin:0 auto;user-select:none;-webkit-user-select:none;cursor:pointer;touch-action:pan-x pan-y}
+.map .ground{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.place{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;min-height:0;color:inherit;cursor:pointer;border-radius:16px}
+.place:hover .bld,.place:hover .artimg{transform:translateY(-4px)}
+.place .bld,.place .artimg{width:100%;display:block;transition:transform .15s}
+.place .sign{font-family:Jua,sans-serif;font-size:clamp(13px,1.4vw,17px);background:#fffdf6;color:#3a2c22;border:2px solid #3a2c22;border-radius:12px;padding:1px 10px;margin-top:-6px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.walker{position:absolute;transform:translate(-50%,-100%);width:6.2%;pointer-events:none;z-index:500;transition:left linear,top linear}
+.walker .inner{transition:transform .2s}
+.walker.left .inner{transform:scaleX(-1)}
+.walker.walking svg{animation:bob .32s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6%)}}
+.walker .me-tag{position:absolute;left:50%;top:-18px;transform:translateX(-50%);background:var(--sun);color:#3a2c22;font-family:Jua,sans-serif;font-size:13px;border-radius:10px;padding:0 8px;white-space:nowrap}
+.friend{position:absolute;transform:translate(-50%,-100%);width:4.6%;background:none;border:0;padding:0;min-height:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.friend svg{width:100%}
+.friend span{font-size:12px;background:rgba(255,253,246,.92);color:#3a2c22;border-radius:8px;padding:0 6px;white-space:nowrap;margin-top:-4px}
+.mapinfo{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.mapinfo .card h3{color:var(--moss);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mapinfo .big{font-family:Jua,sans-serif;font-size:22px;line-height:1.3;margin:0}
+.mapinfo ul{margin:6px 0 0;padding-left:20px}
+
+/* 3D 마을 */
+.v3wrap{position:relative;height:clamp(420px,70vh,700px);background:#b8e1f7;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.v3wrap canvas{position:absolute;inset:0;display:block}
+.v3wrap .v3overlay{pointer-events:none}
+.v3joy{position:absolute;left:0;bottom:0;width:50%;height:70%;z-index:3;touch-action:none}
+.v3base{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,253,246,.35);border:4px solid rgba(255,255,255,.75);display:none;pointer-events:none}
+.v3knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:#fffdf6;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.v3a{position:absolute;right:22px;bottom:24px;z-index:4;width:84px;height:84px;border-radius:50%;background:#58b84a;color:#fff;font-family:Jua,sans-serif;font-size:38px;box-shadow:0 6px 0 #3e8e33;padding:0;min-height:0}
+.v3a:active{transform:translateY(4px);box-shadow:0 2px 0 #3e8e33}
+.v3prompt{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:4;background:#fffdf6;color:#3a2c22;font-family:Jua,sans-serif;font-size:19px;border-radius:999px;padding:10px 20px 10px 12px;box-shadow:0 4px 0 rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;min-height:0;white-space:nowrap}
+.v3prompt b{width:30px;height:30px;border-radius:50%;background:#58b84a;color:#fff;display:grid;place-items:center;font-weight:400}
+.v3help{position:absolute;left:14px;top:12px;z-index:4;background:rgba(255,253,246,.9);color:#3a2c22;border-radius:14px;padding:6px 12px;font-size:14px;pointer-events:none;max-width:60%}
+.v3tools{position:absolute;right:12px;top:12px;z-index:4;display:flex;gap:6px}
+.v3tools button{background:rgba(255,253,246,.92);color:#3a2c22;font-size:14px;min-height:36px;padding:4px 12px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.v3count{background:rgba(58,44,34,.75);color:#fffdf6;border-radius:12px;padding:4px 10px;font-size:14px;align-self:center}
+@media(max-width:600px){.v3prompt{font-size:16px;bottom:120px}.v3help{display:none}}
+
+/* 집 */
+.room{position:relative;aspect-ratio:1000/600;max-width:960px;margin:0 auto;border-radius:20px;overflow:hidden;border:4px solid #3a2c22;background:#f8ecd2;touch-action:none}
+.room .roombg{position:absolute;inset:0;width:100%;height:100%}
+.fu{position:absolute;transform:translate(-50%,-100%);touch-action:none}
+.fu svg,.fu .artimg{width:100%;height:100%;display:block;pointer-events:none}
+.fu .artimg{object-fit:fill}
+.fu.floor::before{content:"";position:absolute;left:8%;right:8%;bottom:-4%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,20,.28),rgba(60,40,20,0));z-index:-1}
+.fu.flip svg,.fu.flip .artimg{transform:scaleX(-1)}
+.room.edit .fu{cursor:grab;outline:2px dashed rgba(58,44,34,.35);outline-offset:2px;border-radius:6px}
+.room.edit .fu.sel{outline:3px solid var(--coral)}
+.room .resident{position:absolute;transform:translate(-50%,-100%);width:12%;pointer-events:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0}
+.inv{display:flex;gap:10px;overflow-x:auto;padding:6px 2px}
+.inv button{flex:none;width:104px;background:var(--card);border:2px solid var(--line);color:var(--ink);flex-direction:column;padding:6px;gap:4px;border-radius:14px;min-height:0}
+.inv button svg,.inv button .artimg{width:100%;height:64px;object-fit:contain}
+.inv button span{font-size:13px}
+.sw{width:100%;aspect-ratio:1;border-radius:10px;display:block}
+.neighbors{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.neighbors button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;flex-direction:column;padding:8px;min-height:0}
+.neighbors svg.face{width:64px;height:64px;background:var(--soft)}
+
+/* 옷가게·가구점 */
+.shop{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.shop.wide{grid-template-columns:minmax(0,440px) minmax(0,1fr)}
+.shop .stage{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.shop .stage .card{text-align:center}
+.shop .stage .room{border-width:3px;width:100%}
+@media(max-width:820px){.shop,.shop.wide{grid-template-columns:1fr}.shop .stage{position:static}.shop .stage .av{width:min(70%,260px);margin:0 auto}}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.cats button{flex:none;background:var(--soft);color:var(--ink);font-size:16px;min-height:42px}
+.cats button[aria-pressed=true]{background:var(--moss);color:#fff}
+.items{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:6px;font:inherit;min-height:0}
+.item:hover{border-color:var(--moss)}
+.item[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 30%,transparent)}
+.item svg.person{border-radius:10px;aspect-ratio:400/460}
+.item svg.face{aspect-ratio:1;border-radius:12px;background:var(--soft)}
+.item .thumb{height:100px;display:grid;place-items:center;background:var(--soft);border-radius:12px;padding:6px}
+.item .thumb svg{width:100%;height:88px}
+.item .thumb .artimg{max-width:100%;max-height:88px;width:auto;height:auto}
+.item .nm{font-family:Jua,sans-serif;font-size:17px;line-height:1.2}
+.item .pr{font-size:14px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches button{width:46px;height:46px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 3px rgba(0,0,0,.12)}
+.swatches button[aria-pressed=true]{outline:4px solid var(--coral);outline-offset:2px}
+
+/* 문구점 */
+.goods{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.good{display:flex;flex-direction:column;gap:6px;text-align:center}
+.good .thumb{height:110px;display:grid;place-items:center;background:var(--soft);border-radius:14px}
+.good .thumb svg,.good .thumb .artimg{height:84px;width:auto}
+.good h3{margin:4px 0 0}
+
+/* 놀이터 */
+.stampcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:560px}
+.stampcal div{aspect-ratio:1;border-radius:12px;background:var(--soft);display:grid;place-items:center;position:relative;font-size:14px;color:var(--mute)}
+.stampcal div.wd{background:none;aspect-ratio:auto;font-family:Jua,sans-serif;color:var(--ink)}
+.stampcal div.on{background:color-mix(in srgb,var(--sun) 35%,var(--card))}
+.stampcal div img{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain;transform:rotate(-12deg)}
+.stampcal div.today{outline:3px solid var(--coral)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:center}
+@media(max-width:760px){.game{grid-template-columns:1fr}}
+.tree{width:min(100%,360px);margin:0 auto;display:block;background:none;border:0;padding:0;min-height:0;cursor:pointer}
+.tree svg,.tree .artimg{width:100%;display:block}
+.tree.shake svg,.tree.shake .artimg{animation:shake .5s ease-in-out 2}
+@keyframes shake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.pondbox{position:relative;width:min(100%,460px);margin:0 auto;aspect-ratio:220/120}
+.pondbox .bld,.pondbox .artimg{width:100%;display:block}
+.bobber{position:absolute;left:48%;top:44%;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#fff 0 40%,#e8463d 41%);border:3px solid #3a2c22;transform:translate(-50%,-50%);transition:transform .2s}
+.bobber.bite{animation:bite .35s ease-in-out infinite alternate}
+@keyframes bite{to{transform:translate(-50%,-10%)}}
+.ripple{position:absolute;left:48%;top:50%;width:70px;height:24px;border:3px solid #e6f6fb;border-radius:50%;transform:translate(-50%,-50%);opacity:0}
+.bobber.bite+.ripple{animation:rip .7s ease-out infinite;opacity:1}
+@keyframes rip{from{width:20px;height:8px;opacity:1}to{width:110px;height:36px;opacity:0}}
+.result{text-align:center}
+.result .col,.result .artimg{width:120px;height:120px;object-fit:contain}
+.dex{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.dex div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px;text-align:center;font-size:14px}
+.dex .col,.dex .artimg{width:64px;height:64px;display:block;margin:0 auto;object-fit:contain}
+.dex .no .col,.dex .no .artimg{filter:brightness(0);opacity:.18}
+
+/* 게시판 */
+.posts{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.post{display:flex;gap:10px;align-items:flex-start;background:#fffdf0;color:#3a2c22;border-radius:6px 18px 18px 18px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.08);border:2px solid #e8dcb6}
+.post:nth-child(3n+2){background:#fdf0f4;border-color:#f0d3de}.post:nth-child(3n){background:#eef7f3;border-color:#cfe6dc}
+.post svg.face{width:48px;height:48px;flex:none;background:#fff}
+.post p{margin:2px 0 0;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+
+/* 공통 표 */
+.checkrow svg.face{width:44px;height:44px;background:var(--soft)}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg button{background:var(--soft);color:var(--ink);font-size:15px;min-height:40px;padding:6px 12px}
+.seg button[aria-pressed=true].ok{background:var(--good);color:#fff}
+.seg button[aria-pressed=true].no{background:var(--bad);color:#fff}
+.seg button[aria-pressed=true].ab{background:#8a7f63;color:#fff}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.topics button{background:var(--soft);color:var(--ink);font-size:16px;min-height:42px}
+.topics button[aria-pressed=true]{background:var(--stream);color:#fff}
+.radio-list{list-style:none;padding:0;margin:0}
+.radio-list li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.radio-list .song{font-family:Jua,sans-serif;font-size:19px}
+.bankhead{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.bankhead b{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(48px,9vw,72px);line-height:1;color:var(--moss)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img class="logo" src="img/logo.png" alt="가람슬기 다슬기 로고" width="224" height="240">
+  <div class="name"><span id="vName">가람슬기 마을</span><small id="vClass">마을 소식을 불러오는 중이에요</small></div>
+  <div class="who" id="who" hidden></div>
+</div></header>
+<nav class="tabs" aria-label="마을 메뉴"><div class="wrap" id="tabs"></div></nav>
+<main id="main"><div class="loading"><img src="img/logo.png" alt="">마을로 가는 중…</div></main>
+<footer>가람슬기 마을 · 다슬기처럼 천천히, 꾸준히</footer>
+
+<script src="config.js"></script>
+<script src="art.js"></script>
+<script src="common.js"></script>
+<script src="village3d.js"></script>
+<script>
+{
+const { esc, call, toast, modal, closeModal, person, face, icon } = G;
+const $ = s => document.querySelector(s);
+const main = $('#main');
+const S = {
+  pub: null, st: null, creds: G.store.get('garam_me'), route: 'map',
+  cat: 'top', tryId: null, draft: null, wardCat: 'top', homeCat: 'furn', homeTry: null, houseTab: 'room',
+  hallTab: 'jobs', playTab: 'stamp', topics: [], counselSent: false, busy: false, pending: false,
+  pos: G.store.get('garam_pos') || { x: 600, y: 470 }, edit: null, sel: null, visit: null, visitData: null, fish: 'idle', lastGot: null
+};
+
+const NEED_LOGIN = ['map', 'house', 'visit', 'shop', 'furniture', 'store', 'bank', 'board', 'play', 'check', 'counsel', 'radio'];
+const TABS = [
+  ['map', '마을', 'star'], ['house', '우리 집', 'heart'], ['shop', '옷가게', 'scissors'], ['furniture', '가구점', 'box'],
+  ['store', '문구점·슈퍼', 'pencil'], ['bank', '꿈 은행', 'coin'], ['hall', '마을 관청', 'book'], ['board', '게시판', 'frame'],
+  ['play', '놀이터', 'dice'], ['counsel', '우체국', 'mail'], ['radio', '방송국', 'music'], ['check', '리더 검사', 'shield']
+];
+
+/* ───── 데이터 도우미 ───── */
+const data = () => S.st || S.pub || {};
+const jobsBy = () => Object.fromEntries((data().jobs || []).map(j => [j.id, j]));
+const cls = () => Object.fromEntries((S.st?.cls || []).map(s => [s.id, s]));
+const nameOf = id => cls()[id]?.name || '';
+const shopBy = () => Object.fromEntries((data().shop || []).map(i => [i.id, i]));
+const owns = id => { const it = shopBy()[id]; return it && (it.p === 0 || (S.st?.me.owned || []).includes(id)); };
+const myRow = () => S.st?.day.rows.find(r => r.sid === S.st.me.id);
+const myCovers = () => (S.st?.day.rows || []).filter(r => r.absent && r.cover === S.st.me.id);
+const slotLabel = r => { const j = jobsBy()[r.j]; return (j ? j.name : '직업') + (r.slot ? ` · ${r.slot}` : ''); };
+const statusPill = r => !r ? '' : r.absent ? '<span class="pill">결석</span>' : r.done === 1 ? '<span class="pill good">검사 완료</span>' : r.done === 0 ? '<span class="pill bad">못 했어요</span>' : '<span class="pill">검사 전</span>';
+const isCreator = () => (S.st?.day.rows || []).some(r => r.j === 'creator' && r.sid === S.st.me.id);
+const placeById = id => G.PLACES.find(p => p.id === id);
+const head = (pid, title, sub) => { const pl = placeById(pid); return `<div class="pagehead">${pl ? `<div class="art-mini">${G.placeArt(pl)}</div>` : ''}<div><h2>${title}</h2>${sub ? `<p class="mute" style="margin:4px 0 0">${sub}</p>` : ''}</div></div>`; };
+
+/* ───── 머리띠, 메뉴 ───── */
+function renderTop() {
+  const c = data().cfg || {};
+  $('#vName').textContent = (c['마을이름'] || '가람슬기') + ' 마을';
+  $('#vClass').textContent = c['학급'] ? `${c['학급']} · ${c['교사이름'] || '따슈리쌤'}` : '';
+  const who = $('#who');
+  if (S.st) { who.hidden = false; who.innerHTML = `${face(S.st.me.look)}<b>${esc(S.st.me.name)}</b><span class="dream">${S.st.me.bal}</span>`; }
+  else who.hidden = true;
+  const tabs = S.st ? TABS.filter(([k]) => k !== 'check' || S.st.canCheck) : [['map', '처음 화면', 'star'], ['hall', '마을 관청', 'book']];
+  $('#tabs').innerHTML = tabs.map(([k, n, ic]) => `<a class="tab" href="#${k}" ${S.route === k || (S.route === 'visit' && k === 'house') ? 'aria-current="page"' : ''}>${icon(ic)}${n}</a>`).join('');
+}
+
+function render() {
+  const a = document.activeElement;
+  if (a && main.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !S.force) { S.pending = true; return; }
+  S.force = false; S.pending = false;
+  renderTop();
+  if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p>선생님, <b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 마을이 열려요.</p></div></div></section>`; return; }
+  if (!S.pub && !S.st) { main.innerHTML = '<div class="loading"><img src="img/logo.png" alt="">마을로 가는 중…</div>'; return; }
+  if (!S.st && NEED_LOGIN.includes(S.route)) { main.innerHTML = loginView(S.route === 'map' ? '' : '이 곳은 로그인한 뒤에 들어갈 수 있어요.'); return; }
+  const f = { map: mapView, house: houseView, visit: visitView, shop: shopView, furniture: furnitureView, store: storeView, bank: bankView, hall: hallView, board: boardView, play: playView, check: checkView, counsel: counselView, radio: radioView }[S.route] || mapView;
+  main.innerHTML = f();
+  after();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (S.pending) render(); }, 0));
+
+function after() {
+  const v3 = document.getElementById('v3');
+  if (v3 && S.st) {
+    const houses = S.st.cls.slice().sort((a, b) => a.no - b.no).map(s => ({ id: s.id, name: s.name, me: s.id === S.st.me.id }));
+    const ok = V3.mount(v3, {
+      look: S.st.me.look, houses, pos: G.store.get('garam_pos3'),
+      onNear: lbl => { const p = document.getElementById('v3prompt'); if (!p) return; p.hidden = !lbl; if (lbl) p.querySelector('span').textContent = lbl; },
+      onEnter: t => {
+        G.store.set('garam_pos3', V3.pos());
+        if (t.house) { if (t.house.me) location.hash = '#house'; else openVisit(t.house.id); return; }
+        if (t.place.tab) S.playTab = t.place.tab;
+        location.hash = '#' + t.place.go;
+      }
+    });
+    if (!ok) { G.store.set('garam_2d', true); S.force = true; render(); return; }
+    hereTick();
+  } else if (window.V3 && V3.running()) { G.store.set('garam_pos3', V3.pos()); V3.unmount(); }
+  if (S.route === 'map') {
+    const w = $('.mapwrap'), m = $('.map');
+    if (w && m && w.scrollWidth > w.clientWidth) w.scrollLeft = Math.max(0, S.pos.x / 1200 * m.clientWidth - w.clientWidth / 2);
+  }
+}
+
+function loginView(msg) {
+  const c = data().cfg || {};
+  return `<section class="hero welcome band"><div class="wrap">
+    <div>
+      <p class="date">${G.dateLabel(data().today || G.today())}</p>
+      <h1>${esc(c['마을이름'] || '가람슬기')} 마을에<br>어서 와요!</h1>
+      <p style="margin-top:12px">${msg ? esc(msg) : '내 번호와 비밀번호로 마을에 들어가요.'}</p>
+      <form id="loginForm" autocomplete="off">
+        <div class="row">
+          <div><label for="lgNo">내 번호</label><input id="lgNo" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="예: 7" value="${esc(S.creds?.no || '')}"></div>
+          <div><label for="lgPin">비밀번호 4자리</label><input id="lgPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="••••"></div>
+        </div>
+        <div class="row end"><button type="submit" id="lgBtn">마을로 들어가기</button></div>
+        <p class="small mute" style="margin:8px 0 0">비밀번호를 모르면 ${esc(c['교사이름'] || '선생님')}께 물어봐요.</p>
+      </form>
+    </div>
+    <img class="paint" src="img/snail-paint.png" alt="가람슬기 마을 다슬기" width="588" height="412">
+  </div></section>`;
+}
+
+/* ───── 마을 지도 ───── */
+const SPOTS = [[505, 488], [700, 490], [452, 396], [750, 400], [560, 548], [650, 552], [418, 470], [790, 472], [340, 395], [868, 392], [255, 575], [948, 575], [480, 655], [722, 655], [600, 520]];
+const use3D = () => window.V3 && V3.supported() && !G.store.get('garam_2d');
+function map3dView() {
+  return `<section class="mapband"><div class="v3wrap" id="v3">
+      <div class="v3joy"><div class="v3base"><div class="v3knob"></div></div></div>
+      <div class="v3help">방향키·WASD 또는 왼쪽 화면을 끌어서 걸어요. 건물 앞에서 Ⓐ 또는 스페이스!</div>
+      <div class="v3tools"><span class="v3count" id="v3count" hidden></span><button data-act="map2d">2D 지도로 보기</button></div>
+      <button class="v3prompt" id="v3prompt" data-act="v3enter" hidden><b>A</b><span></span></button>
+      <button class="v3a" data-act="v3enter" aria-label="들어가기">A</button>
+    </div></section>${mapInfo()}`;
+}
+function mapView() { return use3D() ? map3dView() : map2dView(); }
+function mapInfo() {
+  const st = S.st, me = st.me, c = st.cfg, r = myRow(), J = jobsBy(), job = r && J[r.j];
+  const stamped = me.play.stamps.includes(st.today);
+  return `<section class="band"><div class="wrap">
+    <div class="mapinfo">
+      <div class="card"><h3>${G.dateLabel(st.today)}</h3>
+        <p class="big">${esc(me.name)}의 꿈 <span class="dream">${me.bal}</span></p>
+        <div class="row" style="margin-top:10px">${stamped ? '<span class="pill good">오늘 출석 도장 찍었어요</span>' : '<button class="sm" data-act="stamp">오늘 출석 도장 찍기</button>'}</div></div>
+      <div class="card">${job ? `<h3>${icon(job.icon)} 내 직업: ${esc(job.name)}${r.slot ? ` · ${esc(r.slot)}` : ''} ${statusPill(r)}</h3><ul>${job.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+        : '<h3>이번 달 직업</h3><p class="mute" style="margin:0">직업 뽑기가 끝나면 여기에 보여요.</p>'}
+        ${myCovers().map(x => `<p style="margin:10px 0 0"><span class="pill sun">오늘 대신해요</span> ${esc(nameOf(x.sid))}의 ${esc(slotLabel(x))}</p>`).join('')}</div>
+      <div class="card"><h3>이번 달 생활목표</h3><p class="big">${esc(c['생활목표'] || '학급회의에서 정해요')}</p><p class="mute" style="margin:8px 0 0">${esc(c['알림'] || '')}</p></div>
+    </div>
+  </div></section>`;
+}
+function map2dView() {
+  const st = S.st, me = st.me, c = st.cfg, r = myRow(), J = jobsBy(), job = r && J[r.j];
+  const others = st.cls.filter(s => s.id !== me.id);
+  const day = Number(st.today.slice(8)); const shown = others.map((s, i) => others[(i + day) % others.length]).slice(0, SPOTS.length);
+  const pct = (x, y) => `left:${x / 12}%;top:${y / 7.8}%`;
+  const stamped = me.play.stamps.includes(st.today);
+  return `<section class="mapband"><div class="mapwrap"><div class="map" id="map" role="application" aria-label="마을 지도. 건물을 누르면 들어가요.">
+      ${G.mapGround()}
+      ${G.PLACES.map(p => `<button class="place" data-place="${p.id}" style="${pct(p.x, p.y)};width:${p.w / 12}%;z-index:${p.y}" aria-label="${esc(p.name)}">${G.placeArt(p)}<span class="sign">${esc(p.name)}</span></button>`).join('')}
+      ${shown.map((s, i) => `<button class="friend" data-friend="${esc(s.id)}" style="${pct(SPOTS[i][0], SPOTS[i][1])};z-index:${SPOTS[i][1]}" aria-label="${esc(s.name)}네 집 놀러 가기">${person(s.look, { nobg: true })}<span>${esc(s.name)}</span></button>`).join('')}
+      <div class="walker" id="walker" style="${pct(S.pos.x, S.pos.y)};z-index:${Math.round(S.pos.y) + 1}"><span class="me-tag">나</span><div class="inner">${person(me.look, { nobg: true, label: '내 캐릭터' })}</div></div>
+    </div></div></section>
+  <section class="band"><div class="wrap">
+    <div class="mapinfo">
+      <div class="card"><h3>${G.dateLabel(st.today)}</h3>
+        <p class="big">${esc(me.name)}의 꿈 <span class="dream">${me.bal}</span></p>
+        <div class="row" style="margin-top:10px">${stamped ? '<span class="pill good">오늘 출석 도장 찍었어요</span>' : '<button class="sm" data-act="stamp">오늘 출석 도장 찍기</button>'}</div></div>
+      <div class="card">${job ? `<h3>${icon(job.icon)} 내 직업: ${esc(job.name)}${r.slot ? ` · ${esc(r.slot)}` : ''} ${statusPill(r)}</h3><ul>${job.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+        : '<h3>이번 달 직업</h3><p class="mute" style="margin:0">직업 뽑기가 끝나면 여기에 보여요.</p>'}
+        ${myCovers().map(x => `<p style="margin:10px 0 0"><span class="pill sun">오늘 대신해요</span> ${esc(nameOf(x.sid))}의 ${esc(slotLabel(x))}</p>`).join('')}</div>
+      <div class="card"><h3>이번 달 생활목표</h3><p class="big">${esc(c['생활목표'] || '학급회의에서 정해요')}</p><p class="mute" style="margin:8px 0 0">${esc(c['알림'] || '')}</p></div>
+    </div>
+    <p class="small mute" style="margin-top:14px">땅을 누르면 걸어가고, 건물을 누르면 들어가요. 친구를 누르면 친구네 집에 놀러 가요. ${window.V3 && V3.supported() ? '<button class="sm ghost" data-act="map3d">3D 마을로 보기</button>' : ''}</p>
+  </div></section>`;
+}
+let walkT = 0;
+function walkTo(x, y, then) {
+  const w = $('#walker'); if (!w) return then && then();
+  const dx = x - S.pos.x, dy = y - S.pos.y, dist = Math.hypot(dx, dy);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduce ? 0 : Math.min(2.2, Math.max(.25, dist / 360));
+  if (Math.abs(dx) > 4) w.classList.toggle('left', dx < 0);
+  w.classList.add('walking');
+  w.style.transitionDuration = dur + 's';
+  w.style.left = x / 12 + '%'; w.style.top = y / 7.8 + '%'; w.style.zIndex = Math.round(y) + 1;
+  S.pos = { x, y }; G.store.set('garam_pos', S.pos);
+  clearTimeout(walkT);
+  walkT = setTimeout(() => { w.classList.remove('walking'); then && then(); }, dur * 1000 + 30);
+}
+function mapPoint(e) {
+  const m = $('#map').getBoundingClientRect();
+  return { x: Math.max(30, Math.min(1170, (e.clientX - m.left) / m.width * 1200)), y: Math.max(150, Math.min(770, (e.clientY - m.top) / m.height * 780)) };
+}
+
+/* ───── 우리 집 ───── */
+const furnPos = it => { const f = G.FURN[it.id]; if (!f) return ''; const [w, h] = G.furnSize(it.id); return `left:${it.x / 10}%;top:${it.y / 6}%;width:${w / 10}%;aspect-ratio:${w}/${h};z-index:${f.flat ? 1 : f.wall ? 2 : 10 + it.y}`; };
+const roomHtml = (h, opt = {}) => `<div class="room ${opt.edit ? 'edit' : ''}" id="${opt.id || ''}">${G.roomBg(h.wall, h.floor)}
+  ${h.items.filter(it => G.FURN[it.id]).map((it, i) => `<div class="fu ${it.f ? 'flip' : ''} ${opt.sel === i ? 'sel' : ''} ${G.FURN[it.id].wall || G.FURN[it.id].flat ? '' : 'floor'}" data-i="${i}" style="${furnPos(it)}">${G.furnArt(it.id)}</div>`).join('')}
+  ${opt.look ? `<div class="resident" style="left:${opt.rx || 88}%;top:99%;z-index:640">${person(opt.look, { nobg: true })}</div>` : ''}</div>`;
+function houseView() {
+  const me = S.st.me;
+  const tabs = `<div class="subtabs" role="group" aria-label="우리 집">${[['room', '방 꾸미기'], ['closet', '옷장'], ['neighbors', '이웃집 놀러 가기']].map(([k, n]) => `<button data-act="houseTab" data-v="${k}" aria-pressed="${S.houseTab === k}">${n}</button>`).join('')}</div>`;
+  let body = '';
+  if (S.houseTab === 'room') {
+    const h = S.edit || me.house;
+    const placed = new Set(h.items.map(i => i.id));
+    const inv = (data().shop || []).filter(i => i.c === 'furn' && owns(i.id) && !placed.has(i.id));
+    body = `${roomHtml(h, { edit: !!S.edit, id: 'room', sel: S.sel, look: S.edit ? null : me.look })}
+      ${S.edit ? `<div class="tools">
+          <button class="ghost sm" data-act="flip" ${S.sel === null ? 'disabled' : ''}>좌우 뒤집기</button>
+          <button class="ghost sm" data-act="stow" ${S.sel === null ? 'disabled' : ''}>창고에 넣기</button>
+          <span class="mute small">가구를 끌어서 옮겨요</span>
+          <button class="ghost" data-act="editCancel">그만두기</button><button class="coral" data-act="editSave" id="saveHouse">다 꾸몄어요</button></div>
+        <h3 style="margin-top:14px">창고 (가진 가구)</h3>
+        <div class="inv">${inv.map(i => `<button data-act="place" data-v="${esc(i.id)}">${G.furnArt(i.id)}<span>${esc(i.n)}</span></button>`).join('') || '<p class="mute">창고가 비었어요. <a href="#furniture">가구점</a>에서 가구를 사 봐요.</p>'}</div>
+        <div class="two" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:12px">
+          ${['wall', 'floor'].map(c => `<div><h3>${c === 'wall' ? '벽지' : '바닥'}</h3><div class="inv">${(data().shop || []).filter(i => i.c === c && owns(i.id)).map(i => `<button data-act="setSurface" data-c="${c}" data-v="${esc(i.id)}" aria-pressed="${h[c] === i.id}" style="${h[c] === i.id ? 'border-color:var(--coral)' : ''}">${G.swatchSvg(c, i.id)}<span>${esc(i.n)}</span></button>`).join('')}</div></div>`).join('')}
+        </div>`
+      : `<div class="tools"><button data-act="editStart">방 꾸미기 시작</button><a class="btn ghost" href="#furniture" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)">가구점 가기</a></div>`}`;
+  } else if (S.houseTab === 'closet') body = closetView();
+  else body = `<p class="mute">친구를 누르면 친구네 집에 놀러 가요.</p><div class="neighbors">${S.st.cls.filter(s => s.id !== me.id).map(s => `<button data-friend="${esc(s.id)}">${face(s.look)}<b class="jua">${esc(s.name)}</b><span class="small mute">${s.no}번</span></button>`).join('')}</div>`;
+  return `<section class="band"><div class="wrap">${head('house', `${esc(me.name)}네 집`, '가구와 벽지로 내 방을 꾸미고, 옷장에서 옷을 갈아입어요.')}${tabs}${body}</div></section>`;
+}
+function visitView() {
+  if (!S.visitData) return '<div class="loading"><img src="img/logo.png" alt="">친구네 집으로 가는 중…</div>';
+  const v = S.visitData;
+  return `<section class="band"><div class="wrap">
+    <div class="pagehead"><div class="art-mini">${face(v.look)}</div><div><h2>${esc(v.name)}네 집</h2><p class="mute" style="margin:4px 0 0">놀러 왔어요! 구경만 할 수 있어요.</p></div></div>
+    ${roomHtml(v.house, { look: v.look })}
+    <div class="tools"><button class="ghost" data-act="go" data-v="map">마을로 돌아가기</button><button class="ghost" data-act="go" data-v="house" data-tab="neighbors">다른 이웃집</button></div>
+  </div></section>`;
+}
+
+/* 옷장 */
+const withItem = (look, it) => { const l = { ...look }; if (it) l[it.c] = it.id; return l; };
+const thumb = (look, it) => ['hat', 'face', 'hair', 'hc'].includes(it.c) ? face(withItem(look, it)) : person(withItem(look, it), { nobg: it.c !== 'bg' && it.c !== 'pet' });
+function closetView() {
+  S.draft = S.draft || { ...S.st.me.look };
+  const d = S.draft, list = (data().shop || []).filter(i => i.c === S.wardCat && owns(i.id));
+  const optional = G.OPTIONAL.includes(S.wardCat);
+  return `<div class="shop">
+    <div class="stage">
+      <div class="av">${person(d, { label: '내 캐릭터 미리보기' })}</div>
+      <div class="card"><p style="margin:0 0 8px" class="jua">피부색</p>
+        <div class="swatches" role="group" aria-label="피부색" style="justify-content:center">${G.SKIN.map((c, i) => `<button data-act="skin" data-v="${i}" style="background:${c}" aria-pressed="${(d.skin | 0) === i}" aria-label="피부색 ${i + 1}"></button>`).join('')}</div>
+        <div class="row end"><button class="ghost" data-act="resetDraft">처음대로</button><button data-act="saveLook">이대로 입기</button></div></div>
+    </div>
+    <div>
+      <div class="cats" role="group" aria-label="옷장 분류">${G.CATS.map(([k, n]) => `<button data-act="wardCat" data-v="${k}" aria-pressed="${S.wardCat === k}">${n}</button>`).join('')}</div>
+      <div class="items">
+        ${optional ? `<button class="item" data-act="wear" data-v="" aria-pressed="${!d[S.wardCat]}"><span style="display:grid;place-items:center;aspect-ratio:1" class="mute">빼기</span><span class="nm">안 하기</span></button>` : ''}
+        ${list.map(i => `<button class="item" data-act="wear" data-v="${esc(i.id)}" aria-pressed="${d[S.wardCat] === i.id}">${thumb(d, i)}<span class="nm">${esc(i.n)}</span></button>`).join('')}
+      </div>
+      ${list.length ? '' : '<p class="mute" style="margin-top:12px">이 분류에는 아직 가진 물건이 없어요. <a href="#shop">옷가게</a>에 가 봐요.</p>'}
+    </div></div>`;
+}
+
+/* ───── 옷가게 ───── */
+function buyBox(it, me) {
+  if (!it) return '<p class="mute" style="margin:0">물건을 누르면 미리 볼 수 있어요.</p>';
+  if (owns(it.id)) return `<p style="margin:0 0 8px"><b>${esc(it.n)}</b>은(는) 이미 가지고 있어요.</p>${['furn', 'wall', 'floor'].includes(it.c) ? `<button data-act="useHome" data-v="${esc(it.id)}">우리 집에 쓰기</button>` : `<button data-act="wearNow" data-v="${esc(it.id)}">바로 입기</button>`}`;
+  return `<p style="margin:0 0 8px"><b>${esc(it.n)}</b> · 꿈 ${it.p}개</p>${me.bal >= it.p ? `<button class="coral" data-act="buy" data-v="${esc(it.id)}" id="buyBtn">꿈 ${it.p}개로 사기</button>` : `<button disabled>꿈이 ${it.p - me.bal}개 모자라요</button>`}`;
+}
+function shopView() {
+  const me = S.st.me, shop = (data().shop || []).filter(i => (i.sale || owns(i.id)) && G.CATS.some(c => c[0] === i.c));
+  const it = shopBy()[S.tryId];
+  const preview = withItem(me.look, it && it.c === S.cat ? it : null);
+  return `<section class="band"><div class="wrap">${head('clothes', '가람슬기 옷가게', '모은 꿈으로 옷과 소품을 사서 내 캐릭터를 꾸며요. 산 물건은 우리 집 옷장에 들어가요.')}
+    <div class="shop">
+      <div class="stage"><div class="av">${person(preview, { label: '입어 보기' })}</div><div class="card"><p class="small mute" style="margin:0 0 8px">내 꿈 <span class="dream">${me.bal}</span></p>${buyBox(it, me)}</div></div>
+      <div>
+        <div class="cats" role="group" aria-label="옷가게 분류">${G.CATS.map(([k, n]) => `<button data-act="cat" data-v="${k}" aria-pressed="${S.cat === k}">${n}</button>`).join('')}</div>
+        <div class="items">${shop.filter(i => i.c === S.cat).map(i => `<button class="item" data-act="try" data-v="${esc(i.id)}" aria-pressed="${S.tryId === i.id}">${thumb(me.look, i)}<span class="nm">${esc(i.n)}</span><span class="pr">${owns(i.id) ? '<span class="pill good">가지고 있어요</span>' : `<span class="dream">${i.p}</span>`}</span></button>`).join('')}</div>
+      </div>
+    </div></div></section>`;
+}
+function furnitureView() {
+  const me = S.st.me, shop = (data().shop || []).filter(i => (i.sale || owns(i.id)) && G.HOME_CATS.some(c => c[0] === i.c));
+  const it = shopBy()[S.homeTry];
+  const h = JSON.parse(JSON.stringify(me.house));
+  if (it) { if (it.c === 'furn') { if (!h.items.some(x => x.id === it.id)) h.items.push({ id: it.id, x: 500, y: G.FURN[it.id]?.wall ? 200 : 560 }); } else h[it.c] = it.id; }
+  const th = i => i.c === 'furn' ? `<span class="thumb">${G.furnArt(i.id)}</span>` : `<span class="thumb" style="padding:0;overflow:hidden">${G.swatchSvg(i.c, i.id)}</span>`;
+  return `<section class="band"><div class="wrap">${head('furniture', '가람슬기 가구점', '가구, 벽지, 바닥을 사서 우리 집을 꾸며요. 누르면 우리 집에 놓아 볼 수 있어요.')}
+    <div class="shop wide">
+      <div class="stage">${roomHtml(h)}<div class="card"><p class="small mute" style="margin:0 0 8px">내 꿈 <span class="dream">${me.bal}</span></p>${buyBox(it, me)}</div></div>
+      <div>
+        <div class="cats" role="group" aria-label="가구점 분류">${G.HOME_CATS.map(([k, n]) => `<button data-act="homeCat" data-v="${k}" aria-pressed="${S.homeCat === k}">${n}</button>`).join('')}</div>
+        <div class="items">${shop.filter(i => i.c === S.homeCat).map(i => `<button class="item" data-act="homeTry" data-v="${esc(i.id)}" aria-pressed="${S.homeTry === i.id}">${th(i)}<span class="nm">${esc(i.n)}</span><span class="pr">${owns(i.id) ? '<span class="pill good">가지고 있어요</span>' : `<span class="dream">${i.p}</span>`}</span></button>`).join('')}</div>
+      </div>
+    </div></div></section>`;
+}
+
+/* ───── 문구점·슈퍼 ───── */
+function storeView() {
+  const me = S.st.me, G2 = S.st.goods || [], O = S.st.orders || [];
+  const c = data().cfg || {};
+  return `<section class="band"><div class="wrap">${head('store', '가람슬기 문구점·슈퍼', `여기서 산 물건은 진짜예요! 사면 ${esc(c['교사이름'] || '선생님')}께 받아요.`)}
+    <p>내 꿈 <span class="dream">${me.bal}</span></p>
+    ${G2.length ? `<div class="goods">${G2.map(g => `<div class="card good">
+      <div class="thumb">${G.goodsSvg(g.icon)}</div>
+      <h3>${esc(g.name)}</h3>${g.desc ? `<p class="small mute" style="margin:0">${esc(g.desc)}</p>` : ''}
+      <p style="margin:0"><span class="dream">${g.price}</span> · <span class="small ${g.stock ? '' : 'minus'}">${g.stock ? `${g.stock}개 남았어요` : '다 팔렸어요'}</span> <span class="pill">${esc(g.kind)}</span></p>
+      <button class="coral" data-act="buyGoods" data-v="${esc(g.id)}" ${g.stock && me.bal >= g.price ? '' : 'disabled'}>${!g.stock ? '다 팔렸어요' : me.bal >= g.price ? '사기' : `꿈 ${g.price - me.bal}개 모자라요`}</button>
+    </div>`).join('')}</div>` : '<div class="card empty"><p>지금은 문을 닫았어요. 선생님이 물건을 채우면 열려요.</p></div>'}
+    <h2 style="margin-top:36px">내가 산 물건</h2>
+    ${O.length ? `<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>물건</th><th class="num">꿈</th><th>받았나요?</th></tr></thead><tbody>${O.map(o => `<tr><td>${esc(o.d.slice(5).replace('-', '/'))}</td><td>${esc(o.gname)}</td><td class="num">${o.price}</td><td>${o.status === '받음' ? '<span class="pill good">받았어요</span>' : o.status === '취소' ? '<span class="pill">취소 (꿈 돌려받음)</span>' : '<span class="pill sun">선생님께 받기 전</span>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">아직 산 물건이 없어요.</p>'}
+  </div></section>`;
+}
+
+/* ───── 꿈 은행 ───── */
+function bankView() {
+  const me = S.st.me;
+  return `<section class="band"><div class="wrap">${head('bank', '꿈 은행', '내 꿈 통장이에요. 직업을 마치면 꿈이 들어오고, 물건을 사면 꿈이 나가요.')}
+    <div class="bankhead"><div><span class="mute">지금 꿈</span><br><b>${me.bal}</b></div><div class="mute">지금까지 모은 꿈 ${me.earned}개</div></div>
+    ${me.tx.length ? `<div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>종류</th><th>내용</th><th class="num">꿈</th></tr></thead><tbody>
+      ${me.tx.map(t => `<tr><td>${esc(t.d.slice(5).replace('-', '/'))}</td><td>${esc(t.k)}</td><td>${esc(t.memo)}</td><td class="num ${t.amt > 0 ? 'plus' : 'minus'}">${t.amt > 0 ? '+' : ''}${t.amt}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="mute">아직 기록이 없어요. 직업을 마치면 꿈이 들어와요!</p>'}
+    <div class="row" style="margin-top:28px"><button class="ghost" data-act="pin">비밀번호 바꾸기</button><button class="ghost" data-act="logout">로그아웃</button></div>
+  </div></section>`;
+}
+
+/* ───── 마을 관청 ───── */
+const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 생활', '제5장 자치'];
+function hallView() {
+  const c = data().cfg || {};
+  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
+  return `<section class="band"><div class="wrap">${head('hall', `${esc(c['마을이름'] || '가람슬기')} 마을 관청`, `대통령 ${esc(c['교사이름'] || '따슈리쌤')}, 국무총리 가람슬기 리더가 일하는 곳이에요.`)}${tabs}${S.hallTab === 'law' ? lawBody() : jobsBody()}</div></section>`;
+}
+function jobsBody() {
+  const J = (data().jobs || []).filter(j => j.use), C = cls();
+  const holders = id => (S.st?.day.rows || []).filter(r => r.j === id && r.sid);
+  return `<p class="mute">맡은 일을 성실하게 마치고 리더에게 검사를 받으면 꿈을 받아요. 직업은 매달 새로 뽑아요.</p>
+    <div class="grid" style="margin-top:14px">${J.map(j => `<article class="card job">
+      <div class="head"><div class="badge">${icon(j.icon)}</div><div><h3 style="margin:0">${esc(j.name)}</h3><span class="dream small">하루 꿈 ${j.pay}개</span>${j.seats > 1 ? ` <span class="pill">${j.seats}명</span>` : ''}</div></div>
+      <p style="margin:0">${esc(j.desc)}</p>
+      ${j.todo.length ? `<ul>${j.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      ${S.st && holders(j.id).length ? `<div class="people">${holders(j.id).map(r => `<span class="chip">${face(C[r.sid]?.look)}${esc(nameOf(r.sid))}${r.slot ? ` · ${esc(r.slot)}` : ''}</span>`).join('')}</div>` : ''}
+    </article>`).join('')}</div>`;
+}
+function lawBody() {
+  const L = data().laws || []; let n = 0;
+  const chs = [...new Set(L.map(l => l.ch))].sort((a, b) => a - b);
+  return `<div style="max-width:900px"><p class="mute">새 법은 「나의 법률 제안서」로 학급회의에 제안할 수 있어요.</p>
+    ${chs.map(ch => `<h3 style="margin-top:24px;color:var(--moss)">${esc(CH[ch] || `제${ch}장`)}</h3>
+      ${L.filter(l => l.ch === ch).map(l => `<div class="law"><span class="no">제${++n}조</span><div><h4>${esc(l.title)}${l.amt !== '' && l.amt !== 0 ? ` <span class="pill ${l.amt < 0 ? 'bad' : 'good'}">${l.amt < 0 ? '벌금' : '상금'} 꿈 ${Math.abs(l.amt)}개</span>` : ''}</h4><p>${esc(l.body)}</p></div></div>`).join('')}`).join('')}</div>`;
+}
+
+/* ───── 게시판 ───── */
+function boardView() {
+  const B = S.st.board || [];
+  return `<section class="band"><div class="wrap">${head('board', '마을 게시판', '친구에게 칭찬이나 반가운 소식을 남겨요. 하루에 몇 번만 쓸 수 있어요.')}
+    <div class="card" style="max-width:720px"><label for="bdText">게시판에 붙일 말 (80자까지)</label>
+      <div class="row"><input id="bdText" maxlength="80" placeholder="예: 오늘 청소 도와준 친구 고마워!" style="flex:1 1 260px"><button data-act="post">붙이기</button></div></div>
+    <div class="posts" style="margin-top:22px">${B.map(b => `<div class="post">${b.look ? face(b.look) : ''}<div><b class="jua">${esc(b.name)}</b> <span class="small" style="opacity:.7">${esc(b.t.slice(5, 16).replace('-', '/'))}</span><p>${esc(b.text)}</p></div></div>`).join('') || '<p class="mute">아직 붙은 글이 없어요. 첫 글을 남겨 봐요!</p>'}</div>
+  </div></section>`;
+}
+
+/* ───── 놀이터 ───── */
+function playLeft(game) { const pl = S.st.me.play, c = S.st.cfg; const lim = game === 'fish' ? +c['낚시횟수'] || 5 : +c['나무횟수'] || 3; return pl.day === S.st.today ? Math.max(0, lim - (pl.used[game] || 0)) : lim; }
+function playView() {
+  const tabs = `<div class="subtabs" role="group" aria-label="놀이터">${[['stamp', '출석 도장'], ['tree', '과일나무 흔들기'], ['fish', '낚시'], ['dex', '도감']].map(([k, n]) => `<button data-act="playTab" data-v="${k}" aria-pressed="${S.playTab === k}">${n}</button>`).join('')}</div>`;
+  let body = '';
+  const pl = S.st.me.play, today = S.st.today;
+  const got = S.lastGot ? `<div class="card result"><span>${G.collectSvg(S.lastGot.id)}</span><h3>${esc(S.lastGot.name)}${S.lastGot.isNew ? ' <span class="pill sun">새로 찾았어요!</span>' : ''}</h3><p class="mute" style="margin:0">도감에 넣었어요.</p></div>` : '';
+  if (S.playTab === 'stamp') {
+    const [y, m] = today.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+    const mine = pl.stamps.filter(d => d.startsWith(today.slice(0, 7)));
+    body = `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="margin:0;margin-right:auto">${y}년 ${m}월 출석 도장</h3><span class="pill">${mine.length}번 찍었어요</span>
+        ${pl.stamps.includes(today) ? '<span class="pill good">오늘 찍었어요</span>' : '<button data-act="stamp">오늘 도장 찍기</button>'}</div>
+      <div class="stampcal">${'일월화수목금토'.split('').map(w => `<div class="wd">${w}</div>`).join('')}${'<div style="background:none"></div>'.repeat(first)}${Array.from({ length: days }, (_, i) => { const d = `${today.slice(0, 7)}-${String(i + 1).padStart(2, '0')}`, on = pl.stamps.includes(d); return `<div class="${on ? 'on' : ''} ${d === today ? 'today' : ''}">${i + 1}${on ? `<img src="img/logo.png" alt="도장">` : ''}</div>`; }).join('')}</div></div>`;
+  } else if (S.playTab === 'tree') {
+    const left = playLeft('tree');
+    body = `<div class="game"><div><button class="tree" id="tree" data-act="shake" aria-label="나무 흔들기">${G.placeArt(placeById('tree'))}</button>
+      <p class="jua" style="text-align:center;font-size:20px;margin-top:8px">${left ? `나무를 눌러 흔들어 봐요! 오늘 ${left}번 남았어요` : '오늘은 다 흔들었어요. 내일 또 와요!'}</p></div><div>${got}</div></div>`;
+  } else if (S.playTab === 'fish') {
+    const left = playLeft('fish'), f = S.fish;
+    body = `<div class="game"><div>
+      <div class="pondbox">${G.placeArt(placeById('pond'))}${f === 'wait' || f === 'bite' ? `<span class="bobber ${f === 'bite' ? 'bite' : ''}" id="bobber"></span><span class="ripple"></span>` : ''}</div>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        ${f === 'idle' ? `<button data-act="cast" ${left ? '' : 'disabled'}>낚싯대 던지기</button>` : `<button class="coral" data-act="pull" id="pullBtn" style="min-width:180px;font-size:22px">당기기!</button>`}
+      </div>
+      <p class="jua" style="text-align:center;font-size:20px;margin-top:8px" id="fishMsg">${f === 'wait' ? '찌가 쏙 들어가면 당겨요…' : f === 'bite' ? '지금이에요!' : left ? `오늘 ${left}번 더 낚을 수 있어요` : '오늘 낚시는 끝! 내일 또 와요.'}</p></div><div>${got}</div></div>`;
+  } else {
+    const all = S.st.collect || [], dex = pl.dex;
+    const n = all.filter(x => dex[x[0]]).length;
+    body = `<p>모두 ${all.length}가지 중 <b>${n}</b>가지를 찾았어요.</p>${[['tree', '과일나무에서 찾은 것'], ['fish', '연못에서 낚은 것']].map(([g, t]) => `<h3 style="margin-top:18px">${t}</h3><div class="dex">${all.filter(x => x[2] === g).map(x => `<div class="${dex[x[0]] ? '' : 'no'}">${G.collectSvg(x[0])}<b class="jua">${dex[x[0]] ? esc(x[1]) : '???'}</b><br><span class="mute">${dex[x[0]] ? `${dex[x[0]]}번` : '아직'}</span></div>`).join('')}</div>`).join('')}`;
+  }
+  return `<section class="band"><div class="wrap">${head('tree', '놀이터', '그냥 재미로 하는 놀이예요. 꿈은 생기지 않아요.')}${tabs}${body}</div></section>`;
+}
+let fishT = 0;
+function startFish() {
+  S.fish = 'wait'; S.lastGot = null; render();
+  fishT = setTimeout(() => { S.fish = 'bite'; render(); fishT = setTimeout(() => { if (S.fish === 'bite') { S.fish = 'idle'; render(); toast('앗, 물고기가 도망갔어요!'); } }, 1300); }, 1500 + Math.random() * 3000);
+}
+
+/* ───── 리더 검사, 우체국, 방송국 ───── */
+function checkView() {
+  const st = S.st;
+  if (!st.canCheck) return `<section class="band"><div class="wrap"><p class="empty">리더 검사는 가람슬기 리더만 할 수 있어요.</p></div></section>`;
+  const J = jobsBy(), C = cls();
+  const rows = st.day.rows.filter(r => r.sid).slice().sort((a, b) => (J[a.j]?.order ?? 99) - (J[b.j]?.order ?? 99));
+  const seg = (r, f, v, cl, t) => `<button class="${cl}" data-act="chk" data-sid="${esc(r.sid)}" data-f="${f}" data-v="${v}" aria-pressed="${f === 'absent' ? r.absent === v : r[f] === v}" ${st.day.paid ? 'disabled' : ''}>${t}</button>`;
+  const done = rows.filter(r => !r.absent && r.done !== null).length + rows.filter(r => r.absent && r.coverDone !== null).length;
+  return `<section class="band"><div class="wrap">${head('hall', `리더 검사 · ${G.dateLabel(st.today)}`, `일을 마친 친구는 완료, 안 했으면 못 함, 결석한 친구는 결석을 눌러요. 지금 ${done} / ${rows.length}명 검사했어요.`)}
+    ${st.day.paid ? '<p class="pill sun" style="margin:8px 0 16px">오늘 꿈은 선생님이 이미 지급했어요.</p>' : ''}
+    <div class="scroll"><table class="checkrow"><tbody>
+    ${rows.map(r => `<tr><td>${face(C[r.sid]?.look)}</td>
+      <td><b class="jua" style="font-size:18px">${esc(nameOf(r.sid))}</b><br><span class="small mute">${esc(slotLabel(r))}</span>${r.absent ? `<br><span class="small">대신하는 친구: <b>${esc(nameOf(r.cover) || '선생님이 정해요')}</b></span>` : ''}</td>
+      <td><div class="seg">${r.absent ? seg(r, 'coverDone', 1, 'ok', '대신 완료') + seg(r, 'coverDone', 0, 'no', '대신 못 함') + seg(r, 'absent', false, '', '출석으로') : seg(r, 'done', 1, 'ok', '완료') + seg(r, 'done', 0, 'no', '못 함') + seg(r, 'absent', true, 'ab', '결석')}</div></td></tr>`).join('')}
+    </tbody></table></div>${rows.length ? '' : '<p class="empty">이번 달 직업이 아직 정해지지 않았어요.</p>'}
+  </div></section>`;
+}
+const TOPICS = ['공부', '친구', '가족', '학급', '꿈', '학원', '방과 후', '선생님', '전담 시간', '건강', '행복', '기타'];
+function counselView() {
+  const c = data().cfg || {};
+  if (S.counselSent) return `<section class="band"><div class="wrap" style="max-width:760px"><div class="card" style="text-align:center"><img src="img/logo.png" alt="" style="width:120px"><h2>편지가 잘 전해졌어요</h2><p>${esc(c['교사이름'] || '선생님')}만 읽어요. 이야기해 줘서 고마워요.</p><button class="ghost" data-act="counselAgain">하나 더 쓰기</button></div></div></section>`;
+  return `<section class="band"><div class="wrap" style="max-width:820px">${head('post', '우체국 · 비밀 상담소', `여기에 쓴 편지는 ${esc(c['교사이름'] || '선생님')}만 읽어요. 친구들은 볼 수 없어요.`)}
+    <div class="card"><p class="jua" style="margin:0 0 8px">무엇에 대한 고민인가요? (여러 개 골라도 돼요)</p>
+      <div class="topics" role="group" aria-label="고민 주제">${TOPICS.map(t => `<button data-act="topic" data-v="${esc(t)}" aria-pressed="${S.topics.includes(t)}">${esc(t)}</button>`).join('')}</div>
+      <label for="csText">하고 싶은 이야기</label><textarea id="csText" maxlength="2000" placeholder="편하게 적어 주세요."></textarea>
+      <label class="inline" style="margin-top:10px"><input type="checkbox" id="csAnon"> 이름 숨기고 보내기</label>
+      <div class="row end"><button class="stream" data-act="counsel" id="csBtn">선생님께 보내기</button></div></div>
+  </div></section>`;
+}
+function radioView() {
+  const L = S.st.radio || [], cr = isCreator();
+  return `<section class="band"><div class="wrap" style="max-width:860px">${head('radio', '방송국 · 보이는 라디오', '점심시간에 듣고 싶은 노래나 5분 안팎의 영상을 신청해요. 크리에이터가 차례대로 틀어 줘요.')}
+    <div class="card"><label for="rdSong">신청곡 또는 영상 제목</label><div class="row"><input id="rdSong" maxlength="200" placeholder="예: 노래 제목 - 가수" style="flex:1 1 240px"><button data-act="radio" id="rdBtn">신청하기</button></div></div>
+    <h3 style="margin-top:26px">신청 목록</h3>
+    ${L.length ? `<ul class="radio-list">${L.map(r => `<li>${icon('music')}<div style="flex:1"><div class="song">${esc(r.song)}</div><span class="small mute">${esc(r.name)} · ${esc(r.d.slice(5).replace('-', '/'))}</span></div>${r.played ? '<span class="pill good">틀었어요</span>' : cr ? `<button class="sm" data-act="played" data-v="${esc(r.id)}">틀었어요</button>` : '<span class="pill">기다리는 중</span>'}</li>`).join('')}</ul>` : '<p class="mute">아직 신청곡이 없어요.</p>'}
+  </div></section>`;
+}
+
+/* ───── 서버와 주고받기 ───── */
+async function loadPub() {
+  try { S.pub = await call('pub'); } catch (e) { if (!S.st) main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>마을에 들어가지 못했어요</h2><p>${esc(e.message)}</p><button data-act="reload">다시 해 보기</button></div></div></section>`; return; }
+  if (!S.st) render();
+}
+async function loadState(quiet) {
+  if (!S.creds) return;
+  try {
+    const st = await call('state', S.creds);
+    const lookChanged = !S.st || JSON.stringify(S.st.me.look) !== JSON.stringify(st.me.look);
+    S.st = st; if (lookChanged) { S.draft = null; if (window.V3) V3.setLook(st.me.look); }
+    if (!(quiet && (S.edit || S.fish !== 'idle' || S.route === 'map'))) render(); else renderTop();
+  } catch (e) {
+    if (/번호나 비밀번호|여러 번/.test(e.message)) { S.creds = null; S.st = null; G.store.del('garam_me'); render(); }
+    if (!quiet) toast(e.message, true);
+  }
+}
+async function act(btn, fn) {
+  if (S.busy) return;
+  S.busy = true; if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message, true); }
+  S.busy = false; if (btn && btn.isConnected) btn.disabled = false;
+}
+async function openVisit(sid) {
+  S.visit = sid; S.visitData = null;
+  if (location.hash !== '#visit') location.hash = '#visit'; else render();
+  try { S.visitData = await call('house', { ...S.creds, sid }); } catch (e) { toast(e.message, true); }
+  if (S.route === 'visit') render();
+}
+async function saveHouse(h, msg) { const r = await call('saveHouse', { ...S.creds, house: h }); S.st.me = r.me; if (msg) toast(msg); }
+
+/* ───── 3D 마을 친구들 (지금 접속한 친구) ───── */
+let hereBusy = false, hereLast = 0;
+async function hereTick() {
+  if (!window.V3 || !V3.running() || !S.creds || hereBusy || document.visibilityState !== 'visible') return;
+  if (Date.now() - hereLast < 7000) return;
+  hereBusy = true; hereLast = Date.now();
+  try {
+    const p = V3.pos(); G.store.set('garam_pos3', p);
+    const r = await call('here', { ...S.creds, ...p });
+    const C = cls();
+    V3.setFriends(r.here.filter(f => C[f.id]).map(f => ({ ...f, name: C[f.id].name, look: C[f.id].look })));
+    const n = document.getElementById('v3count'); if (n) { n.hidden = !r.here.length; n.textContent = `지금 마을에 친구 ${r.here.length}명`; }
+  } catch (e) { /* 조용히 다음에 다시 */ }
+  hereBusy = false;
+}
+setInterval(hereTick, 2000);
+
+/* ───── 지도 누르기 ───── */
+document.addEventListener('click', e => {
+  if (S.route !== 'map' || !e.target.closest('#map')) return;
+  const pl = e.target.closest('[data-place]'), fr = e.target.closest('[data-friend]');
+  if (pl) { const p = placeById(pl.dataset.place); walkTo(p.x, p.y + 12, () => { if (p.tab) S.playTab = p.tab; location.hash = '#' + p.go; }); return; }
+  if (fr) { const sid = fr.dataset.friend, b = fr.getBoundingClientRect(), m = $('#map').getBoundingClientRect(); walkTo(((b.left + b.width / 2 - m.left) / m.width) * 1200 + 50, ((b.bottom - m.top) / m.height) * 780, () => openVisit(sid)); return; }
+  const p = mapPoint(e); walkTo(p.x, p.y);
+});
+
+/* ───── 가구 끌기 ───── */
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const fu = e.target.closest('#room.edit .fu'); if (!fu || !S.edit) return;
+  e.preventDefault();
+  const i = +fu.dataset.i, room = $('#room').getBoundingClientRect(), it = S.edit.items[i];
+  if (S.sel !== i) { S.sel = i; document.querySelectorAll('#room .fu').forEach(x => x.classList.toggle('sel', x === fu)); document.querySelectorAll('[data-act=flip],[data-act=stow]').forEach(b => b.disabled = false); }
+  drag = { fu, i, room, ox: e.clientX, oy: e.clientY, sx: it.x, sy: it.y };
+  fu.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const id = S.edit.items[drag.i].id, f = G.FURN[id], [fw, fh] = G.furnSize(id);
+  let x = drag.sx + (e.clientX - drag.ox) / drag.room.width * 1000, y = drag.sy + (e.clientY - drag.oy) / drag.room.height * 600;
+  x = Math.max(fw / 2, Math.min(1000 - fw / 2, x));
+  y = f.wall ? Math.max(fh + 4, Math.min(296, y)) : Math.max(320, Math.min(598, y));
+  Object.assign(S.edit.items[drag.i], { x: Math.round(x), y: Math.round(y) });
+  drag.fu.style.left = x / 10 + '%'; drag.fu.style.top = y / 6 + '%'; if (!f.flat && !f.wall) drag.fu.style.zIndex = 10 + Math.round(y);
+});
+document.addEventListener('pointerup', () => { drag = null; });
+
+/* ───── 로그인 ───── */
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'loginForm') return;
+  e.preventDefault();
+  const no = $('#lgNo').value.trim(), pin = $('#lgPin').value.trim();
+  if (!no || !/^\d{4}$/.test(pin)) return toast('번호와 비밀번호 4자리를 넣어 주세요.', true);
+  act($('#lgBtn'), async () => {
+    const r = await call('login', { no, pin });
+    S.creds = { no, pin }; G.store.set('garam_me', S.creds);
+    toast(`${r.me.name}, 어서 와요!`); S.force = true; $('#lgPin').blur();
+    await loadState();
+  });
+});
+
+/* ───── 버튼 ───── */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) { const fr = e.target.closest('[data-friend]'); if (fr && S.route !== 'map') openVisit(fr.dataset.friend); return; }
+  const a = b.dataset.act, v = b.dataset.v, me = S.st?.me;
+  switch (a) {
+    case 'reload': location.reload(); break;
+    case 'v3enter': V3.act(); break;
+    case 'map2d': G.store.set('garam_2d', true); S.force = true; render(); break;
+    case 'map3d': G.store.del('garam_2d'); S.force = true; render(); break;
+    case 'go': if (b.dataset.tab) S.houseTab = b.dataset.tab; location.hash = '#' + v; break;
+    case 'cat': S.cat = v; S.tryId = null; render(); break;
+    case 'try': S.tryId = S.tryId === v ? null : v; render(); break;
+    case 'homeCat': S.homeCat = v; S.homeTry = null; render(); break;
+    case 'homeTry': S.homeTry = S.homeTry === v ? null : v; render(); break;
+    case 'hallTab': S.hallTab = v; render(); break;
+    case 'houseTab': S.houseTab = v; S.edit = null; S.sel = null; render(); break;
+    case 'playTab': clearTimeout(fishT); S.fish = 'idle'; S.playTab = v; S.lastGot = null; render(); break;
+    case 'wardCat': S.wardCat = v; render(); break;
+    case 'skin': S.draft.skin = Number(v); render(); break;
+    case 'wear': if (v) S.draft[S.wardCat] = v; else delete S.draft[S.wardCat]; render(); break;
+    case 'resetDraft': S.draft = { ...me.look }; render(); break;
+    case 'saveLook': act(b, async () => { const r = await call('look', { ...S.creds, look: S.draft }); S.st.me = r.me; S.draft = { ...r.me.look }; render(); toast('멋져요! 옷을 갈아입었어요.'); }); break;
+    case 'wearNow': act(b, async () => { const it = shopBy()[v]; const r = await call('look', { ...S.creds, look: { ...me.look, [it.c]: it.id } }); S.st.me = r.me; S.draft = null; render(); toast('바로 입었어요!'); }); break;
+    case 'useHome': act(b, async () => {
+      const it = shopBy()[v], h = JSON.parse(JSON.stringify(me.house));
+      if (it.c === 'furn') { if (!h.items.some(x => x.id === v)) h.items.push({ id: v, x: 500, y: G.FURN[v]?.wall ? 200 : 560 }); } else h[it.c] = v;
+      await saveHouse(h, '우리 집에 놓았어요!'); render();
+    }); break;
+    case 'buy': {
+      const it = shopBy()[v];
+      G.confirm('정말 살까요?', `<b>${esc(it.n)}</b>을(를) 꿈 ${it.p}개로 살게요. 남는 꿈은 ${me.bal - it.p}개예요.`, '살게요').then(ok => {
+        if (!ok) return;
+        act(b, async () => {
+          const r = await call('buy', { ...S.creds, item: v }); S.st.me = r.me; S.draft = null; render();
+          const home = ['furn', 'wall', 'floor'].includes(it.c);
+          G.confirm('샀어요!', `${esc(it.n)}이(가) ${home ? '우리 집 창고' : '옷장'}에 들어갔어요. ${home ? '바로 우리 집에 놓을까요?' : '지금 바로 입어 볼까요?'}`, home ? '바로 놓기' : '바로 입기').then(w => { if (w) document.querySelector(`[data-act="${home ? 'useHome' : 'wearNow'}"][data-v="${CSS.escape(v)}"]`)?.click(); });
+        });
+      });
+      break;
+    }
+    case 'editStart': S.edit = JSON.parse(JSON.stringify(me.house)); S.sel = null; render(); break;
+    case 'editCancel': S.edit = null; S.sel = null; render(); break;
+    case 'editSave': act(b, async () => { await saveHouse(S.edit, '예쁘게 꾸몄어요!'); S.edit = null; S.sel = null; render(); }); break;
+    case 'place': { const f = G.FURN[v]; S.edit.items.push({ id: v, x: 500, y: f.wall ? 200 : 560 }); S.sel = S.edit.items.length - 1; render(); break; }
+    case 'flip': if (S.sel !== null) { const it = S.edit.items[S.sel]; it.f = it.f ? 0 : 1; render(); } break;
+    case 'stow': if (S.sel !== null) { S.edit.items.splice(S.sel, 1); S.sel = null; render(); } break;
+    case 'setSurface': S.edit[b.dataset.c] = v; render(); break;
+    case 'buyGoods': {
+      const g = S.st.goods.find(x => x.id === v);
+      G.confirm('정말 살까요?', `<b>${esc(g.name)}</b>을(를) 꿈 ${g.price}개로 사요. 산 물건은 선생님께 직접 받아요.`, '살게요').then(ok => ok && act(b, async () => {
+        const r = await call('buyGoods', { ...S.creds, id: v }); Object.assign(S.st, { me: r.me, goods: r.goods, orders: r.orders }); render(); toast('샀어요! 선생님께 받으러 가요.');
+      }));
+      break;
+    }
+    case 'stamp': act(b, async () => { const r = await call('stamp', S.creds); S.st.me.play = r.play; render(); toast('쾅! 오늘 출석 도장을 찍었어요.'); }); break;
+    case 'shake': {
+      if (!playLeft('tree')) return toast('오늘은 다 흔들었어요. 내일 또 와요!');
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      act(null, async () => { const r = await call('play', { ...S.creds, game: 'tree' }); S.st.me.play = r.play; S.lastGot = r.got; setTimeout(render, 700); });
+      break;
+    }
+    case 'cast': startFish(); break;
+    case 'pull': {
+      clearTimeout(fishT);
+      if (S.fish === 'wait') { S.fish = 'idle'; render(); toast('너무 빨리 당겼어요. 다시 던져 봐요!'); break; }
+      if (S.fish !== 'bite') break;
+      S.fish = 'idle';
+      act(b, async () => { const r = await call('play', { ...S.creds, game: 'fish' }); S.st.me.play = r.play; S.lastGot = r.got; render(); toast(`${r.got.name}을(를) 낚았어요!`); });
+      break;
+    }
+    case 'post': {
+      const text = $('#bdText').value.trim();
+      if (!text) return toast('쓸 말을 적어 주세요.', true);
+      act(b, async () => { const r = await call('post', { ...S.creds, text }); S.st.board = r.board; S.force = true; render(); toast(r.waiting ? '선생님이 확인하면 게시판에 붙어요.' : '게시판에 붙였어요!'); });
+      break;
+    }
+    case 'chk': {
+      const f = b.dataset.f; let val = v === 'true' ? true : v === 'false' ? false : Number(v);
+      const row = S.st.day.rows.find(r => r.sid === b.dataset.sid);
+      if (f !== 'absent' && row && row[f] === val) val = null;
+      act(b, async () => { const r = await call('check', { ...S.creds, sid: b.dataset.sid, patch: { [f]: val } }); S.st.day = r.day; render(); });
+      break;
+    }
+    case 'topic': S.topics = S.topics.includes(v) ? S.topics.filter(x => x !== v) : [...S.topics, v]; b.setAttribute('aria-pressed', S.topics.includes(v)); break;
+    case 'counsel': {
+      const text = $('#csText').value.trim();
+      if (!text) return toast('하고 싶은 이야기를 적어 주세요.', true);
+      act(b, async () => { await call('counsel', { ...S.creds, text, topics: S.topics, anon: $('#csAnon').checked }); S.topics = []; S.counselSent = true; S.force = true; render(); });
+      break;
+    }
+    case 'counselAgain': S.counselSent = false; render(); break;
+    case 'radio': {
+      const song = $('#rdSong').value.trim();
+      if (!song) return toast('신청곡을 적어 주세요.', true);
+      act(b, async () => { const r = await call('radio', { ...S.creds, song }); S.st.radio = r.radio; S.force = true; render(); toast('신청했어요!'); });
+      break;
+    }
+    case 'played': act(b, async () => { const r = await call('radioPlayed', { ...S.creds, id: v }); S.st.radio = r.radio; render(); }); break;
+    case 'logout': S.creds = null; S.st = null; S.draft = null; G.store.del('garam_me'); location.hash = '#map'; render(); break;
+    case 'pin':
+      modal(`<h3>비밀번호 바꾸기</h3><p class="mute">새 비밀번호 숫자 4개를 정해요. 잊어버리면 선생님께 말씀드려요.</p>
+        <label for="np1">새 비밀번호</label><input id="np1" type="password" inputmode="numeric" maxlength="4">
+        <label for="np2">한 번 더</label><input id="np2" type="password" inputmode="numeric" maxlength="4">
+        <div class="row end"><button class="ghost" data-close>그만두기</button><button id="npGo">바꾸기</button></div>`);
+      $('#npGo').onclick = () => {
+        const a1 = $('#np1').value, a2 = $('#np2').value;
+        if (!/^\d{4}$/.test(a1)) return toast('숫자 4개로 정해 주세요.', true);
+        if (a1 !== a2) return toast('두 번 적은 비밀번호가 달라요.', true);
+        act($('#npGo'), async () => { await call('setPin', { ...S.creds, newPin: a1 }); S.creds.pin = a1; G.store.set('garam_me', S.creds); closeModal(); toast('비밀번호를 바꿨어요.'); });
+      };
+      break;
+  }
+});
+
+function route() {
+  const h = location.hash.replace('#', '');
+  const prev = S.route;
+  S.route = [...TABS.map(t => t[0]), 'visit'].includes(h) ? h : 'map';
+  if (h === 'home' || h === 'jobs' || h === 'law') { S.route = 'hall'; S.hallTab = h === 'law' ? 'law' : 'jobs'; if (h === 'home') S.route = 'map'; }
+  if (prev !== S.route) { S.edit = null; S.sel = null; clearTimeout(fishT); S.fish = 'idle'; if (S.route !== 'play') S.lastGot = null; }
+  if (S.route === 'visit' && !S.visit) S.route = 'house';
+  S.force = true; render(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+setInterval(() => { if (S.creds && document.visibilityState === 'visible' && !S.busy) loadState(true); }, 90000);
+document.addEventListener('visibilitychange', () => { if (S.creds && document.visibilityState === 'visible') loadState(true); });
+
+route();
+if (G.apiReady()) { if (S.creds) loadState(); loadPub(); }
+}
+</script>
+</body>
+</html>
