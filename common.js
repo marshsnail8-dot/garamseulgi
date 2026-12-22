@@ -323,7 +323,7 @@
   /* ───── Gemini 조각 그림을 겹쳐서 그리는 캐릭터 ─────
      몸(피부) → 얼굴 → 바지 → 신발 → 윗옷 → 멜빵 → 안경 → 머리카락 → 모자 → 손에 든 물건 → 손 */
   const LAY = () => window.GARAM_LAY || {};
-  G.hasLayers = () => !!(LAY().gb_skin && G.hasArt('gb_skin'));
+  G.hasLayers = () => !!((LAY().gb_skin && G.hasArt('gb_skin')) || (G.hasSide && G.hasSide()));
   const FEET_IN = { bot_fire: 1, bot_hanbok_m: 1, bot_hanbok_f: 1 };   // 신발까지 그려진 아래옷
   const OVER_TOP = { bot_overall: 1, bot_hanbok_f: 1 };                 // 윗옷 위에 그리는 아래옷
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -358,7 +358,10 @@
     if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" width="400" height="460" preserveAspectRatio="xMidYMid slice"/>` : (BG[L.bg] || BG.bg_stream);
     if (L.pet && PET[L.pet] && G.hasArt(L.pet)) s += artImg(L.pet, PET_ART[L.pet]);
     s += '<ellipse cx="200" cy="441" rx="66" ry="8" fill="#000" opacity=".08"/>';
-    if (dir === 'front') {
+    const sv = dir === 'back' ? 'b' : dir === 'side' ? 's' : 'f';
+    const useSB = G.hasSide() && (sv !== 'f' || !!((SBM().body || {}).p || {}).sk_f);
+    if (!useSB) {
+      // (예전) 앞모습 조각
       const B = li('gp_' + bot.slice(4)), T = li('gt_' + top.slice(4));
       s += li('gb_skin', SK) + li('gb_feat');
       let low = '';
@@ -373,22 +376,25 @@
       if (L.hat && P['g' + L.hat.replace('hat_', 'h_')]) s += li('g' + L.hat.replace('hat_', 'h_'));
       if (L.hand && HAND[L.hand]) { const [hx, hy] = (window.GARAM_LAYINFO || {}).hand || [279, 324]; s += handItem(hx, hy) + li('gb_hand', SK); }
     } else {
-      const v = dir === 'back' ? 'b' : 's', lv = dir === 'side' && step ? 'w' : v;
-      const over = bot === 'bot_overall', feet = !!FEET_IN[bot];
+      // Gemini 앞·옆·뒷모습 조각 (sb_*.png)
+      const v = sv, lv = v === 's' && step ? 'w' : v;
+      const over = bot === 'bot_overall' || (v === 'f' && bot === 'bot_hanbok_f'), feet = !!FEET_IN[bot];
       const H = (SBM()._hand || {})[v] || [200, 340];
       if (v === 'b') s += handItem(H[0] - 6, H[1]);
-      s += sb('body', 'sk_' + v, SK) + (v === 's' ? sb('body', 'ft_s') : '');
+      s += sb('body', 'sk_' + v, SK) + (v !== 'b' ? sb('body', 'ft_' + v) : '');
       let low = sb(bot, 'sk_' + lv, SK);
       if (!over && !feet) low += sb(bot, lv);
-      low += feet ? sb(bot, lv) : sb(shoe, lv);
-      s += v === 'b' ? lift(low, 384) : low;
+      if (!feet) low += sb(shoe, lv); else if (!over) low += sb(bot, lv);
+      if (over && v === 'f' && top === 'top_dress') low += sb(bot, lv);
+      s += v === 's' ? low : lift(low, 384);
       s += sb(top, v);
-      if (over) s += sb(bot, lv);
+      if (over && !(v === 'f' && top === 'top_dress')) s += sb(bot, lv);
+      if (v === 'f') s += handItem(H[0] - 8, H[1] - 4);
       s += sb(top, 'sk_' + v, SK);
-      s += sb('hair_' + hn, v, HF);
-      if (v === 's' && L.face) s += sb(L.face, 's');
-      if (L.hat) s += sb(L.hat, v);
       if (v === 's') s += handItem(H[0] + 4, H[1] - 6);
+      s += sb('hair_' + hn, v, HF);
+      if (v !== 'b' && L.face) s += sb(L.face, v);
+      if (L.hat) s += sb(L.hat, v);
     }
     return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '0 0 400 460'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
   };
@@ -476,7 +482,7 @@
     face_sun: '<rect x="236" y="180" width="56" height="38" rx="14" fill="#25252b"/><path d="M236 190 L196 186" stroke="#25252b" stroke-width="6" stroke-linecap="round"/>',
     face_heart: '<path d="M262 224 C230 204 236 174 254 176 C258 177 261 180 262 184 C263 180 266 177 270 176 C288 174 294 204 262 224Z" fill="#f7a8c6" fill-opacity=".55" stroke="#ef6fa0" stroke-width="5" stroke-linejoin="round"/><path d="M236 192 L196 188" stroke="#ef6fa0" stroke-width="5" stroke-linecap="round"/>'
   };
-  G.face = (look, cls = '') => G.person(look, { view: G.hasLayers() ? '72 2 256 256' : '80 36 240 240', nobg: true, cls: 'face ' + cls });
+  G.face = (look, cls = '') => G.person(look, { view: G.hasSide && G.hasSide() ? '70 -2 260 260' : G.hasLayers() ? '72 2 256 256' : '80 36 240 240', nobg: true, cls: 'face ' + cls });
 
 
   /* ───── Gemini 그림 자리 ─────
