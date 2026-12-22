@@ -699,8 +699,15 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'reload': location.reload(); break;
     case 'v3enter': V3.act(); break;
-    case 'map2d': G.store.set('garam_2d', true); S.force = true; render(); break;
-    case 'map3d': G.store.del('garam_2d'); S.force = true; render(); break;
+    case 'map2d': {
+      // 3D에서 있던 자리를 2D 지도 자리로 옮겨요 (2D x = 3D x × 12.5 + 600, y = (3D z + 5) × 12.5 + 410)
+      if (window.V3 && V3.running()) { const q = V3.pos(); G.store.set('garam_pos3', q); S.pos = { x: Math.max(40, Math.min(1160, q.x * 12.5 + 600)), y: Math.max(300, Math.min(760, (q.z + 5) * 12.5 + 410)) }; G.store.set('garam_pos', S.pos); }
+      G.store.set('garam_2d', true); S.force = true; render(); break;
+    }
+    case 'map3d':
+      G.store.set('garam_pos3', { x: (S.pos.x - 600) / 12.5, z: (S.pos.y - 410) / 12.5 - 5, ang: Math.PI });
+      if (window.V3) V3._placed = false;
+      G.store.del('garam_2d'); S.force = true; render(); break;
     case 'go': if (b.dataset.tab) S.houseTab = b.dataset.tab; location.hash = '#' + v; break;
     case 'cat': S.cat = v; S.tryId = null; render(); break;
     case 'try': S.tryId = S.tryId === v ? null : v; render(); break;

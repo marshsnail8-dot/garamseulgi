@@ -98,34 +98,43 @@ void main(){vec3 n=normalize(vN);vec3 base=vC*uTint;float d=dot(n,uL);float l=sm
 vec3 col=base*(mix(vec3(0.50,0.46,0.40),vec3(0.70,0.74,0.80),n.y*0.5+0.5)*0.72+vec3(0.55,0.5,0.42)*l*0.75)+uEmis;
 float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98),f);gl_FragColor=vec4(col,uAlpha);}`;
 
+  // 그림 카드: 카메라를 보도록 비스듬히 세우거나(uFlat=0), 땅에 눕혀요(uFlat=1).
+  const VST = `attribute vec2 aQ;uniform mat4 uVP;uniform float uBend;uniform float uBZ;uniform vec3 uB;uniform vec2 uSz;uniform vec2 uTl;uniform float uFl;uniform float uFlat;varying vec2 vU;varying vec3 vW;
+void main(){float lx=(aQ.x-0.5)*uSz.x;float ly=aQ.y*uSz.y;vec3 w=uFlat>0.5?uB+vec3(lx,0.03,-ly):uB+vec3(lx,ly*uTl.x,-ly*uTl.y);vW=w;float dz=w.z-uBZ;w.y-=dz*dz*uBend;vU=vec2(uFl>0.5?1.0-aQ.x:aQ.x,1.0-aQ.y);gl_Position=uVP*vec4(w,1.0);}`;
+  const FST = `precision mediump float;varying vec2 vU;varying vec3 vW;uniform sampler2D uT;uniform vec3 uCam;uniform float uA;
+void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,70.0,distance(vW,uCam));c.rgb=mix(c.rgb,vec3(0.72,0.88,0.98)*c.a,f);gl_FragColor=c*uA;}`;
+
   /* ───── 마을 배치 ───── */
+  // 2D 지도와 같은 자리에 놓아요. 2D (x, y) → 3D (x - 600) / 12.5, 앞면 z = (y - 410) / 12.5 - 5
+  const M2 = (x2, y2, d) => ({ x: (x2 - 600) / 12.5, z: (y2 - 410) / 12.5 - 5 - d / 2 });
   const PLACES = [
-    { id: 'hall', name: '마을 관청', go: 'hall', x: 0, z: -19, w: 9, d: 6, h: 4.4, wall: '#f4e4c1', roof: '#6b7d2f', kind: 'hall' },
-    { id: 'clothes', name: '옷가게', go: 'shop', x: -19, z: -14, w: 7, d: 5, h: 3.4, wall: '#fde0e8', roof: '#e0607e', kind: 'shop' },
-    { id: 'furniture', name: '가구점', go: 'furniture', x: 19, z: -14, w: 7, d: 5, h: 3.4, wall: '#f3dcc0', roof: '#a3683c', kind: 'house' },
-    { id: 'store', name: '문구점·슈퍼', go: 'store', x: -26, z: 1, w: 7, d: 5, h: 3.4, wall: '#fff3c8', roof: '#f08a32', kind: 'shop' },
-    { id: 'bank', name: '꿈 은행', go: 'bank', x: 26, z: 1, w: 7, d: 5, h: 3.8, wall: '#e3eef7', roof: '#4f7fb0', kind: 'bank' },
-    { id: 'post', name: '우체국', go: 'counsel', x: -17, z: 14, w: 6, d: 4.5, h: 3.2, wall: '#fde7d2', roof: '#d8453b', kind: 'house' },
-    { id: 'radio', name: '방송국', go: 'radio', x: 17, z: 14, w: 6, d: 4.5, h: 3.4, wall: '#e8e2f6', roof: '#6a5fb5', kind: 'radio' },
-    { id: 'board', name: '마을 게시판', go: 'board', x: 0, z: -5, w: 4, d: .6, h: 2.4, kind: 'board' },
-    { id: 'tree', name: '과일나무', go: 'play', tab: 'tree', x: -34, z: 17, w: 3, d: 3, h: 6, kind: 'tree' },
-    { id: 'pond', name: '낚시 연못', go: 'play', tab: 'fish', x: 34, z: 20, w: 12, d: 7, h: 0, kind: 'pond' }
+    { id: 'hall', name: '마을 관청', go: 'hall', ...M2(600, 238, 6), w: 9, d: 6, h: 4.4, wall: '#f4e4c1', roof: '#6b7d2f', kind: 'hall' },
+    { id: 'clothes', name: '옷가게', go: 'shop', ...M2(290, 272, 5), w: 7, d: 5, h: 3.4, wall: '#fde0e8', roof: '#e0607e', kind: 'shop' },
+    { id: 'furniture', name: '가구점', go: 'furniture', ...M2(910, 272, 5), w: 7, d: 5, h: 3.4, wall: '#f3dcc0', roof: '#a3683c', kind: 'house' },
+    { id: 'store', name: '문구점·슈퍼', go: 'store', ...M2(165, 478, 5), w: 7, d: 5, h: 3.4, wall: '#fff3c8', roof: '#f08a32', kind: 'shop' },
+    { id: 'bank', name: '꿈 은행', go: 'bank', ...M2(1035, 478, 5), w: 7, d: 5, h: 3.8, wall: '#e3eef7', roof: '#4f7fb0', kind: 'bank' },
+    { id: 'post', name: '우체국', go: 'counsel', ...M2(365, 596, 4.5), w: 6, d: 4.5, h: 3.2, wall: '#fde7d2', roof: '#d8453b', kind: 'house' },
+    { id: 'radio', name: '방송국', go: 'radio', ...M2(835, 596, 4.5), w: 6, d: 4.5, h: 3.4, wall: '#e8e2f6', roof: '#6a5fb5', kind: 'radio' },
+    { id: 'board', name: '마을 게시판', go: 'board', ...M2(600, 410, .6), w: 4, d: .6, h: 2.4, kind: 'board' },
+    { id: 'tree', name: '과일나무', go: 'play', tab: 'tree', ...M2(120, 700, 3), w: 3, d: 3, h: 6, kind: 'tree' },
+    { id: 'pond', name: '낚시 연못', go: 'play', tab: 'fish', ...M2(1065, 740, 9), w: 12, d: 9, h: 0, kind: 'pond' }
   ];
   const HOUSE_COLS = ['#e0607e', '#4f7fb0', '#6b7d2f', '#f08a32', '#3f8f9a', '#a3683c', '#6a5fb5', '#d8453b', '#5fa04a'];
   const COL_X = [-34, -26, -18, -10, 10, 18, 26, 34];
   const houseSpot = i => ({ x: COL_X[i % 8], z: 29 + Math.floor(i / 8) * 9 });
-  let BOUND = { x0: -46, x1: 46, z0: -34, z1: 64 };
+  let BOUND = { x0: -48, x1: 48, z0: -34, z1: 64 };
 
   /* 길: 광장에서 각 건물, 주택가로 */
-  const PATHS = [[[0, 0], [0, -15]], [[0, 0], [-10, -6], [-19, -10.5]], [[0, 0], [10, -6], [19, -10.5]], [[0, 0], [-14, 2], [-26, 4.5]], [[0, 0], [14, 2], [26, 4.5]],
-    [[0, 0], [-9, 10], [-17, 17]], [[0, 0], [9, 10], [17, 17]], [[0, 0], [0, 64]], [[-38, 33.5], [38, 33.5]], [[-38, 42.5], [38, 42.5]], [[-38, 51.5], [38, 51.5]], [[-38, 60.5], [38, 60.5]], [[-26, 4.5], [-34, 20]], [[26, 4.5], [30, 16]]];
+  const PATHS = [...PLACES.filter(p => p.kind !== 'pond' && p.kind !== 'tree').map(p => [[0, 1], [p.x * .55, (p.z + p.d / 2) * .55 + 1], [p.x, p.z + p.d / 2 + 1]]),
+    [[0, 1], [0, 64]], [[-38, 33.5], [38, 33.5]], [[-38, 42.5], [38, 42.5]], [[-38, 51.5], [38, 51.5]], [[-38, 60.5], [38, 60.5]],
+    [[0, 1], [-20, 12], [-36, 19]], [[0, 1], [20, 12], [31, 20]]];
   const segD = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l; t = clamp(t, 0, 1); return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); };
   const pathD = (x, z) => { let d = 1e9; PATHS.forEach(p => { for (let i = 1; i < p.length; i++) d = Math.min(d, segD(x, z, p[i - 1], p[i])); }); return d; };
   const pondP = PLACES.find(p => p.id === 'pond');
   const pondD = (x, z) => Math.hypot((x - pondP.x) / (pondP.w / 2), (z - pondP.z) / (pondP.d / 2));
 
   /* 나무 장식 위치 */
-  const TREES = (() => { const r = rnd(7), out = []; const ok = (x, z) => pathD(x, z) > 3 && Math.hypot(x, z) > 10 && pondD(x, z) > 1.5 && !PLACES.some(p => Math.abs(x - p.x) < p.w / 2 + 3 && Math.abs(z - p.z) < p.d / 2 + 4) && !(z > 23 && z < 64 && x > -39 && x < 39);
+  const TREES = (() => { const r = rnd(7), out = []; const ok = (x, z) => pathD(x, z) > 3 && Math.hypot(x, z) > 10 && pondD(x, z) > 1.5 && !PLACES.some(p => Math.abs(x - p.x) < p.w * .75 + 3 && Math.abs(z - p.z) < p.d / 2 + 7) && !(z > 23 && z < 64 && x > -39 && x < 39);
     for (let i = 0; i < 400 && out.length < 46; i++) { const x = -46 + r() * 92, z = -32 + r() * 86; if (ok(x, z) && out.every(t => Math.hypot(t.x - x, t.z - z) > 4)) out.push({ x, z, s: .8 + r() * .5, k: r() < .3 ? 1 : 0 }); }
     for (let x = -50; x <= 50; x += 4.5) { out.push({ x, z: -37 + r() * 1.5, s: 1.1 + r() * .4, k: 1 }); out.push({ x: x + 2, z: 68 + r() * 2, s: 1.2, k: 0 }); }
     for (let z = -30; z <= 66; z += 5) { out.push({ x: -50 - r() * 2, z, s: 1.2, k: 0 }); out.push({ x: 50 + r() * 2, z, s: 1.2, k: 1 }); }
@@ -133,8 +142,10 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
 
   /* ───── 상태 ───── */
   let gl, cv, ov, o2, prog, L = {}, MS = {}, ready = false, host = null, running = false, raf = 0, opts = {};
+  let progT, LT = {}, quadB, quadN, tilt = [Math.cos(.71), Math.sin(.71)];
+  const hasArt = id => !!(window.G && G.hasArt && G.hasArt(id));
   let DPR = 1, VW = 1, VH = 1;
-  const P = { x: 0, z: 6, a: Math.PI, moving: false, walkT: 0 };
+  const P = { x: 0, z: 6, a: Math.PI, moving: false, walkT: 0, fx: 1 };
   const cam = { x: 0, z: 6 };
   const keys = {}, joy = { x: 0, z: 0, id: null };
   let friends = {}, pet = { x: 1, z: 7, a: 0, walkT: 0 }, near = null, lastT = 0, time = 0;
@@ -155,7 +166,47 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
     ['uM', 'uNM', 'uVP', 'uBend', 'uBZ', 'uTint', 'uEmis', 'uL', 'uCam', 'uAlpha'].forEach(u => L[u] = gl.getUniformLocation(prog, u));
     gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     for (const k in PR) MS[k] = mesh(new Geo().add(PR[k], I(), [1, 1, 1]));
+    progT = gl.createProgram(); gl.attachShader(progT, sh(gl.VERTEX_SHADER, VST)); gl.attachShader(progT, sh(gl.FRAGMENT_SHADER, FST)); gl.linkProgram(progT);
+    LT.aQ = gl.getAttribLocation(progT, 'aQ');
+    ['uVP', 'uBend', 'uBZ', 'uB', 'uSz', 'uTl', 'uFl', 'uFlat', 'uT', 'uCam', 'uA'].forEach(u => LT[u] = gl.getUniformLocation(progT, u));
+    quadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.bufferData(gl.ARRAY_BUFFER, new F([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+    // 땅에 눕히는 그림은 둥근 땅을 따라가도록 잘게 나눠요.
+    const qn = []; for (let i = 0; i < 24; i++) { const a = i / 24, b = (i + 1) / 24; qn.push(0, a, 1, a, 1, b, 0, a, 1, b, 0, b); }
+    quadN = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadN); gl.bufferData(gl.ARRAY_BUFFER, new F(qn), gl.STATIC_DRAW);
+    gl.useProgram(prog);
     return true;
+  }
+  /* ───── 그림(텍스처) ───── */
+  const TEX = {}, PT = {}, DATA = {};
+  function texFrom(img) {
+    const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(img, 0, 0, 512, 512);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  function artTex(id) {
+    let e = TEX[id]; if (e) return e;
+    e = TEX[id] = { t: null, asp: 1 };
+    const im = new Image(); im.onload = () => { e.asp = im.naturalHeight / im.naturalWidth; e.t = texFrom(im); }; im.src = G.IMG + '/art/' + id + '.png';
+    return e;
+  }
+  const toData = url => DATA[url] || (DATA[url] = fetch(url).then(r => r.blob()).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); })).catch(() => ''));
+  // 2D 캐릭터 그림을 그대로 3D 카드로 써요 (단짝은 따로 걸어요).
+  function lookTex(look) {
+    if (!window.G || !G.person) return null;
+    const lk = { ...(look || {}) }; delete lk.pet;
+    const key = JSON.stringify(lk); let e = PT[key]; if (e) return e.t;
+    e = PT[key] = { t: null };
+    (async () => {
+      let svg = G.person(lk, { nobg: true });
+      const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
+      for (const u of urls) { const d = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${d}"`); }
+      svg = svg.replace('<svg ', '<svg width="400" height="460" ');
+      const im = new Image(); im.onload = () => { e.t = texFrom(im); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    })();
+    return null;
   }
   const mesh = g => { const d = new F(g.a), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 9 }; };
   let curB = null;
@@ -238,13 +289,13 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
     // 강 (가람)
     for (let x = -66; x < 66; x += 3) { const z0 = -44 + Math.sin(x / 7) * 1.2, z1 = -44 + Math.sin((x + 3) / 7) * 1.2; g.quad([x, .03, z0 + 4], [x + 3, .03, z1 + 4], [x + 3, .03, z1 - 6], [x, .03, z0 - 6], hex('#6fbfd6'), hex('#6fbfd6'), hex('#5fb0cc'), hex('#5fb0cc')); g.quad([x, .02, z0 + 5], [x + 3, .02, z1 + 5], [x + 3, .02, z1 + 4], [x, .02, z0 + 4], K.sandE, K.sandE, K.sandE, K.sandE); }
     g.add(PR.box, C(T(0, .35, -41), S(4, .25, 9)), K.wood); [-1, 1].forEach(s => g.add(PR.box, C(T(s * 1.9, .8, -41), S(.15, .7, 9)), K.woodD));
-    PLACES.forEach(p => building(g, p));
+    PLACES.forEach(p => { if (!hasArt('b_' + p.id)) building(g, p); });
     // 광장 꽃밭, 분수 대신 화단
     [[-5.5, 3], [5.5, 3]].forEach(([x, z]) => { g.add(PR.cyl, C(T(x, 0, z), S(1.3, .35, 1.3)), K.stone); const fc = ['#ffffff', '#f7c6d6', '#fbe28a', '#ff8f8f']; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; g.add(PR.sphL, C(T(x + Math.cos(a) * .75, .45, z + Math.sin(a) * .75), S(.18)), hex(fc[i % 4])); } g.add(PR.sph, C(T(x, .55, z), S(.5, .35, .5)), K.leaf2); });
     // 주택가 울타리
     [[-37, 24, 37, 24]].forEach(([x0, z0, x1]) => { for (let x = x0; x <= x1; x += 1.6) { if (Math.abs(x) < 2.5) continue; g.add(PR.box, C(T(x, .45, z0), S(.14, .9, .14)), hex('#fffaf0')); } g.add(PR.box, C(T(-19.75, .65, z0), S(34.5, .1, .08)), hex('#fffaf0')); g.add(PR.box, C(T(19.75, .65, z0), S(34.5, .1, .08)), hex('#fffaf0')); });
     // 집 27채
-    houseList.forEach((h, i) => { const s = houseSpot(i); addHouseShape(g, s.x, s.z, 4.6, 3.6, 2.4, h.me ? '#fffbea' : '#fff8ee', HOUSE_COLS[i % HOUSE_COLS.length]); if (h.me) { g.add(PR.cyl, C(T(s.x - 1.9, 0, s.z + 2.9), S(.05, 2.4, .05)), K.woodD); g.add(PR.box, C(T(s.x - 1.5, 2.15, s.z + 2.9), S(.8, .5, .04)), hex('#f6c445')); } g.add(PR.cyl, C(T(s.x + 1.9, 0, s.z + 2.9), S(.06, .9, .06)), K.woodD); g.add(PR.box, C(T(s.x + 1.9, 1, s.z + 2.9), S(.35, .28, .45)), hex(HOUSE_COLS[(i + 3) % 9])); });
+    houseList.forEach((h, i) => { const s = houseSpot(i); if (!hasArt('b_house')) addHouseShape(g, s.x, s.z, 4.6, 3.6, 2.4, h.me ? '#fffbea' : '#fff8ee', HOUSE_COLS[i % HOUSE_COLS.length]); if (h.me) { g.add(PR.cyl, C(T(s.x - 1.9, 0, s.z + 2.9), S(.05, 2.4, .05)), K.woodD); g.add(PR.box, C(T(s.x - 1.5, 2.15, s.z + 2.9), S(.8, .5, .04)), hex('#f6c445')); } g.add(PR.cyl, C(T(s.x + 1.9, 0, s.z + 2.9), S(.06, .9, .06)), K.woodD); g.add(PR.box, C(T(s.x + 1.9, 1, s.z + 2.9), S(.35, .28, .45)), hex(HOUSE_COLS[(i + 3) % 9])); });
     TREES.forEach(t => smallTree(g, t));
     // 꽃
     const r = rnd(11), fc = ['#ffffff', '#ffd84d', '#ff9fc0', '#ff7a7a', '#b39ddb'].map(hex);
@@ -375,33 +426,79 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
   function resize() {
     if (!host) return;
     const r = host.getBoundingClientRect();
-    DPR = Math.min(1.5, window.devicePixelRatio || 1); VW = Math.max(1, r.width); VH = Math.max(1, r.height);
+    DPR = Math.min(2.5, Math.max(1.75, window.devicePixelRatio || 1)); VW = Math.max(1, r.width); VH = Math.max(1, r.height);
     [cv, ov].forEach(c => { c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR); c.style.width = VW + 'px'; c.style.height = VH + 'px'; });
   }
   function proj(x, y, z) { const dz = z - BZ; y -= dz * dz * BEND; const m = VP; const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], W = m[3] * x + m[7] * y + m[11] * z + m[15]; if (W <= 0) return null; return { x: (X / W * .5 + .5) * VW, y: (1 - (Y / W * .5 + .5)) * VH }; }
+  // 건물·집·사람 그림 카드의 크기와 자리
+  function placeCard(p) {
+    const e = artTex('b_' + p.id);
+    if (p.kind === 'pond') { const w = p.w * 1.3, dep = w * e.asp / tilt[1]; return { e, x: p.x, zf: p.z + dep / 2, w, h: dep, flat: 1 }; }
+    if (p.kind === 'tree') { const w = 6.6; return { e, x: p.x, zf: p.z + 1.4, w, h: w * e.asp }; }
+    if (p.kind === 'board') { const w = 5.6; return { e, x: p.x, zf: p.z + .45, w, h: w * e.asp }; }
+    const w = p.w * 1.32; return { e, x: p.x, zf: p.z + p.d / 2, w, h: w * e.asp };
+  }
+  const PH = 2.7, PW = PH * 400 / 460;
+  let LAST = { places: {}, house: null };
+  function drawCard(c) {
+    gl.bindTexture(gl.TEXTURE_2D, c.e.t);
+    gl.uniform3f(LT.uB, c.x, c.y || 0, c.zf); gl.uniform2f(LT.uSz, c.w, c.h);
+    gl.uniform1f(LT.uFl, c.flip ? 1 : 0); gl.uniform1f(LT.uFlat, c.flat ? 1 : 0); gl.uniform1f(LT.uA, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, c.flat ? 144 : 6);
+  }
   function render() {
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(.72, .88, .98, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); curB = null;
+    gl.useProgram(prog);
     const asp = VW / VH, k = asp < 1.2 ? 1 + (1.2 - asp) * 0.9 : 1;
     const eye = [cam.x, 13.5 * k, cam.z + 14.5 * k], tgt = [cam.x, 1, cam.z];
+    const pitch = Math.atan2(eye[1] - tgt[1], eye[2] - tgt[2]); tilt = [Math.cos(pitch), Math.sin(pitch)];
     VP = mul(persp(36 * Math.PI / 180, VW / VH, .5, 140), look(eye, tgt)); BZ = tgt[2];
     gl.uniformMatrix4fv(L.uVP, false, VP); gl.uniform1f(L.uBend, BEND); gl.uniform1f(L.uBZ, BZ); gl.uniform3fv(L.uCam, eye);
     const Lv = [.35, 1, .55], l = Math.hypot(...Lv); gl.uniform3fv(L.uL, Lv.map(v => v / l));
     gl.disable(gl.BLEND); gl.depthMask(true);
     draw(MS.world, I());
-    const sh = [];
+    const sh = [], cards = [], flats = [];
+    LAST = { places: {}, house: null };
+    PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
+    if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
+    const person = (lk, o) => {
+      const t = lookTex(lk);
+      if (!t) { drawPerson(lk, o.x, o.z, o.a, o.walkT, o.moving); o.card = false; return; }
+      const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .14 : 0;
+      cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.fx < 0 }); o.card = true;
+    };
     // 친구들
-    Object.values(friends).forEach(f => { drawPerson(f.look, f.x, f.z, f.a, f.walkT, f.moving); sh.push([f.x, f.z, .45]); });
-    drawPerson(opts.look, P.x, P.z, P.a, P.walkT, P.moving); sh.push([P.x, P.z, .45]);
-    if (opts.look && opts.look.pet) { drawPet(opts.look.pet, pet.x, pet.z, pet.a, pet.walkT, pet.moving); sh.push([pet.x, pet.z, .3]); }
-    // 물 (투명)
+    Object.values(friends).forEach(f => { person(f.look, f); sh.push([f.x, f.z, .5]); });
+    person(opts.look, P); sh.push([P.x, P.z, .5]);
+    if (opts.look && opts.look.pet) {
+      if (hasArt(opts.look.pet)) { const e = artTex(opts.look.pet); if (e.t) { const ph = 1.05, hop = pet.moving ? Math.abs(Math.sin(pet.walkT * 13)) * .1 : 0; cards.push({ e, x: pet.x, zf: pet.z, w: ph / e.asp, h: ph, y: -.05 + hop, flip: pet.fx < 0 }); } }
+      else drawPet(opts.look.pet, pet.x, pet.z, pet.a, pet.walkT, pet.moving);
+      sh.push([pet.x, pet.z, .3]);
+    }
+    // 물 (연못 그림이 없을 때만)
     gl.enable(gl.BLEND); gl.depthMask(false);
-    draw(MS.disc, C(T(pondP.x, .06, pondP.z), S(pondP.w / 2, 1, pondP.d / 2)), hex('#4fb8dc'), .85, [.05, .1, .14]);
-    for (let i = 0; i < 3; i++) { const ph = (time * .35 + i / 3) % 1; draw(MS.disc, C(T(pondP.x + (i - 1) * 2, .08, pondP.z + (i % 2 ? -1 : 1)), S(.3 + ph * 1.4, 1, .15 + ph * .6)), W1, .3 * (1 - ph), [.4, .4, .4]); }
-    sh.forEach(([x, z, r]) => draw(MS.disc, C(T(x, .05, z), S(r, 1, r * .85)), Z0, .2));
-    gl.depthMask(true); gl.disable(gl.BLEND);
+    if (!hasArt('b_pond')) {
+      draw(MS.disc, C(T(pondP.x, .06, pondP.z), S(pondP.w / 2, 1, pondP.d / 2)), hex('#4fb8dc'), .85, [.05, .1, .14]);
+      for (let i = 0; i < 3; i++) { const ph = (time * .35 + i / 3) % 1; draw(MS.disc, C(T(pondP.x + (i - 1) * 2, .08, pondP.z + (i % 2 ? -1 : 1)), S(.3 + ph * 1.4, 1, .15 + ph * .6)), W1, .3 * (1 - ph), [.4, .4, .4]); }
+    }
+    sh.forEach(([x, z, r]) => draw(MS.disc, C(T(x, .05, z), S(r, 1, r * .7)), Z0, .18));
+    gl.depthMask(true);
+    // 그림 카드: 땅에 눕힌 것 먼저, 서 있는 것은 먼 것부터
+    gl.useProgram(progT);
+    gl.uniformMatrix4fv(LT.uVP, false, VP); gl.uniform1f(LT.uBend, BEND); gl.uniform1f(LT.uBZ, BZ); gl.uniform3fv(LT.uCam, eye);
+    gl.uniform2f(LT.uTl, tilt[0], tilt[1]); gl.uniform1i(LT.uT, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.enableVertexAttribArray(LT.aQ); gl.vertexAttribPointer(LT.aQ, 2, gl.FLOAT, false, 0, 0);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadN); gl.vertexAttribPointer(LT.aQ, 2, gl.FLOAT, false, 0, 0);
+    flats.forEach(drawCard);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.vertexAttribPointer(LT.aQ, 2, gl.FLOAT, false, 0, 0);
+    cards.sort((a, b) => a.zf - b.zf).forEach(drawCard);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
+    gl.useProgram(prog); curB = null;
     overlay();
   }
+  const cardTop = c => c.flat ? proj(c.x, .4, c.zf - c.h * .62) : proj(c.x, (c.y || 0) + c.h * tilt[0] + .25, c.zf - c.h * tilt[1]);
   function tag(c, x, y, text, bg, fg, size = 14) {
     c.font = `${size}px Jua, sans-serif`; const w = c.measureText(text).width + 16, h = size + 10;
     c.fillStyle = bg; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h, w, h, h / 2) : c.rect(x - w / 2, y - h, w, h); c.fill();
@@ -409,10 +506,11 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
   }
   function overlay() {
     const c = o2; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, VW, VH);
-    PLACES.forEach(p => { const q = proj(p.x, (p.h || 1) + (p.kind === 'pond' ? 1.4 : p.kind === 'board' ? .6 : 2.6), p.z); if (q) tag(c, q.x, q.y, p.name, 'rgba(255,253,246,.95)', '#3a2c22', 15); });
-    (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); if (Math.abs(s.z - P.z) > 30) return; const q = proj(s.x, 4.4, s.z); if (q) tag(c, q.x, q.y, h.me ? `${h.name} (우리 집)` : h.name, h.me ? '#f6c445' : 'rgba(255,253,246,.9)', '#3a2c22', 13); });
-    Object.values(friends).forEach(f => { const q = proj(f.x, 2.25, f.z); if (q) tag(c, q.x, q.y, f.name, 'rgba(58,44,34,.82)', '#fffdf6', 13); });
-    const q = proj(P.x, 2.25, P.z); if (q) tag(c, q.x, q.y, '나', '#f6c445', '#3a2c22', 13);
+    PLACES.forEach(p => { const pc = LAST.places[p.id]; const q = pc ? cardTop(pc) : proj(p.x, (p.h || 1) + (p.kind === 'pond' ? 1.4 : p.kind === 'board' ? .6 : 2.6), p.z); if (q) tag(c, q.x, q.y, p.name, 'rgba(255,253,246,.95)', '#3a2c22', 15); });
+    (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); if (Math.abs(s.z - P.z) > 30) return; const q = LAST.house ? cardTop({ x: s.x, zf: s.z + 2, h: LAST.house.h }) : proj(s.x, 4.4, s.z); if (q) tag(c, q.x, q.y, h.me ? `${h.name} (우리 집)` : h.name, h.me ? '#f6c445' : 'rgba(255,253,246,.9)', '#3a2c22', 13); });
+    const top = o => o.card ? proj(o.x, PH * tilt[0] - .25, o.z - PH * tilt[1]) : proj(o.x, 2.25, o.z);
+    Object.values(friends).forEach(f => { const q = top(f); if (q) tag(c, q.x, q.y, f.name, 'rgba(58,44,34,.82)', '#fffdf6', 13); });
+    const q = top(P); if (q) tag(c, q.x, q.y, '나', '#f6c445', '#3a2c22', 13);
   }
 
   /* ───── 움직이기 ───── */
@@ -426,15 +524,15 @@ float f=smoothstep(34.0,70.0,distance(vW,uCam));col=mix(col,vec3(0.72,0.88,0.98)
       mx /= Math.max(1, m); mz /= Math.max(1, m);
       const sp = 7.5 * Math.min(1, m), nx = P.x + mx * sp * dt, nz = P.z + mz * sp * dt;
       if (!blocked(nx, P.z)) P.x = nx; if (!blocked(P.x, nz)) P.z = nz;
-      P.moving = true; P.walkT += dt;
+      P.moving = true; P.walkT += dt; if (mx < -.2) P.fx = -1; else if (mx > .2) P.fx = 1;
       const ta = Math.atan2(mx, mz); let da = ta - P.a; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; P.a += da * Math.min(1, dt * 14);
     }
     cam.x = lerp(cam.x, P.x, Math.min(1, dt * 5)); cam.z = lerp(cam.z, P.z, Math.min(1, dt * 5));
     // 단짝
     const bx = P.x - Math.sin(P.a) * 1.1 + Math.cos(P.a) * .7, bz = P.z - Math.cos(P.a) * 1.1 - Math.sin(P.a) * .7, pd = Math.hypot(bx - pet.x, bz - pet.z);
-    pet.moving = pd > .3; if (pet.moving) { pet.x = lerp(pet.x, bx, Math.min(1, dt * 4)); pet.z = lerp(pet.z, bz, Math.min(1, dt * 4)); pet.a = Math.atan2(bx - pet.x, bz - pet.z); pet.walkT += dt; }
+    pet.moving = pd > .3; if (pet.moving) { pet.fx = bx < pet.x - .02 ? -1 : bx > pet.x + .02 ? 1 : pet.fx; pet.x = lerp(pet.x, bx, Math.min(1, dt * 4)); pet.z = lerp(pet.z, bz, Math.min(1, dt * 4)); pet.a = Math.atan2(bx - pet.x, bz - pet.z); pet.walkT += dt; }
     // 친구들 부드럽게
-    Object.values(friends).forEach(f => { const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz); f.moving = d > .15; if (d > 12) { f.x = f.tx; f.z = f.tz; } else if (f.moving) { const s = Math.min(d, 6 * dt); f.x += dx / d * s; f.z += dz / d * s; f.a = Math.atan2(dx, dz); f.walkT += dt; } });
+    Object.values(friends).forEach(f => { const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz); f.moving = d > .15; if (d > 12) { f.x = f.tx; f.z = f.tz; } else if (f.moving) { const s = Math.min(d, 6 * dt); f.x += dx / d * s; f.z += dz / d * s; f.a = Math.atan2(dx, dz); f.walkT += dt; if (dx < -.1) f.fx = -1; else if (dx > .1) f.fx = 1; } });
     // 가까운 곳
     let best = null, bd = 1e9; TARGETS.forEach(t => { const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < t.r && d < bd) { bd = d; best = t; } });
     if (best !== near) { near = best; opts.onNear && opts.onNear(best ? best.label : null); }
