@@ -93,7 +93,7 @@
   const HC = { black: '#2e2925', brown: '#5e3e2b', chestnut: '#8a5a36', dye_pink: '#f08ab0', dye_blue: '#5f8fe0', dye_mint: '#4fc2a2', dye_gold: '#f0c24a' };
   G.HC = HC;
   G.CATS = [
-    ['top', '윗옷'], ['bot', '아래옷'], ['shoe', '신발'], ['hat', '모자'], ['face', '얼굴'],
+    ['top', '상의'], ['bot', '하의'], ['shoe', '신발'], ['hat', '모자'], ['face', '얼굴'],
     ['hand', '손에 들기'], ['pet', '단짝'], ['bg', '배경'], ['hair', '머리 모양'], ['hc', '머리 색']
   ];
   G.OPTIONAL = ['hat', 'face', 'hand', 'pet'];
@@ -327,11 +327,11 @@
    * opt.view: viewBox (기본 전신), opt.cls: class, opt.nobg
    */
   /* ───── Gemini 조각 그림을 겹쳐서 그리는 캐릭터 ─────
-     몸(피부) → 얼굴 → 바지 → 신발 → 윗옷 → 멜빵 → 안경 → 머리카락 → 모자 → 손에 든 물건 → 손 */
+     몸(피부) → 얼굴 → 바지 → 신발 → 상의 → 멜빵 → 안경 → 머리카락 → 모자 → 손에 든 물건 → 손 */
   const LAY = () => window.GARAM_LAY || {};
   G.hasLayers = () => !!((LAY().gb_skin && G.hasArt('gb_skin')) || (G.hasSide && G.hasSide()));
-  const FEET_IN = { bot_fire: 1, bot_hanbok_m: 1, bot_hanbok_f: 1 };   // 신발까지 그려진 아래옷
-  const OVER_TOP = { bot_overall: 1, bot_hanbok_f: 1 };                 // 윗옷 위에 그리는 아래옷
+  const FEET_IN = { bot_fire: 1, bot_hanbok_m: 1, bot_hanbok_f: 1 };   // 신발까지 그려진 하의
+  const OVER_TOP = { bot_overall: 1, bot_hanbok_f: 1 };                 // 상의 위에 그리는 하의
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const SBM = () => window.GARAM_SB || {};
   G.hasSide = () => !!(SBM().body && G.hasArt('sb_body'));
