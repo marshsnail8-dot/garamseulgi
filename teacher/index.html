@@ -52,6 +52,21 @@ td.f{width:50px}
 .slips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .slip{border:2px dashed #999;border-radius:12px;padding:10px;text-align:center;font-size:15px}
 .slip b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;display:block}
+
+.balls{display:flex;flex-wrap:wrap;gap:6px}
+.ball{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;font-family:Jua,sans-serif;font-size:16px;background:#fff1a8;color:#4a3b12;border:2px solid #e2c64e}
+.ball.hit{background:#7cc46a;border-color:#4f9a3e;color:#fff}
+#drawScreen{position:fixed;inset:0;z-index:150;background:radial-gradient(circle at 50% 30%,#fff7d6,#f3c95a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;text-align:center}
+#drawScreen h2{font-size:clamp(28px,5vw,56px);margin:0}
+#drawScreen .big{display:flex;gap:clamp(10px,2vw,24px);flex-wrap:wrap;justify-content:center}
+#drawScreen .bb{width:clamp(70px,12vw,150px);height:clamp(70px,12vw,150px);border-radius:50%;display:grid;place-items:center;font-family:Jua,sans-serif;font-size:clamp(34px,6vw,72px);background:#fff;border:6px solid #e8655a;color:#3a2c22;box-shadow:0 10px 0 rgba(0,0,0,.12);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+#drawScreen .bb.on{transform:scale(1)}
+body:has(#drawScreen) #modal{z-index:400}
+#drawScreen .wins{font-size:clamp(18px,2.4vw,28px);max-height:34vh;overflow:auto}
+.edit-rows input,.edit-rows select{min-width:0;width:100%}
+.edit-rows input[type=checkbox]{width:22px;height:22px;min-height:0}
+.edit-rows td{padding:4px}
+.up{color:#d8453b}.down{color:#2f6fd0}
 </style>
 </head>
 <body>
@@ -77,8 +92,10 @@ const T = { pw: sessionStorage.getItem('garam_t') || G.store.get('garam_t') || '
 const TABS = [
   ['today', '오늘 검사·지급', 'shield'], ['draw', '직업 뽑기', 'dice'], ['bank', '꿈 은행', 'coin'], ['students', '학생 명부', 'person'],
   ['store', '문구점·슈퍼', 'pencil'], ['jobs', '직업 관리', 'wrench'], ['laws', '법률 관리', 'book'], ['shop', '옷·가구 관리', 'scissors'],
+  ['lotto', '복권방·로또', 'ticket'], ['stock', '증권거래소', 'chart'], ['cafe', '보드카페', 'cup'],
   ['counsel', '비밀 상담함', 'talk'], ['board', '게시판', 'frame'], ['radio', '라디오', 'music'], ['settings', '설정', 'star']
 ];
+const ECON_T = ['lotto', 'stock', 'cafe'];
 const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 생활', '제5장 자치'];
 
 /* ───── 도우미 ───── */
@@ -106,7 +123,7 @@ function renderTop() {
   $('#who').hidden = !D();
   if (D()) $('#who').innerHTML = `<b>${esc(c['교사이름'] || '선생님')}</b><button class="sm ghost" style="color:inherit" data-act="logout">나가기</button>`;
   $('#tabs').innerHTML = D() ? TABS.map(([k, n, ic]) => {
-    const badge = k === 'counsel' ? D().counsel.filter(m => !m.read).length : k === 'store' ? D().orders.filter(o => o.status === '받기 전').length : k === 'board' ? D().board.filter(b => !b.show).length : 0;
+    const badge = k === 'lotto' && T.e ? T.e.lot.recs.filter(r => r.kind === '쿠폰' && r.status !== '사용함').length : k === 'counsel' ? D().counsel.filter(m => !m.read).length : k === 'store' ? D().orders.filter(o => o.status === '받기 전').length : k === 'board' ? D().board.filter(b => !b.show).length : 0;
     return `<a class="tab" href="#${k}" ${T.tab === k ? 'aria-current="page"' : ''}>${icon(ic)}${n}${badge ? ` <span class="pill sun">${badge}</span>` : ''}</a>`;
   }).join('') : '';
 }
@@ -118,9 +135,135 @@ function render() {
   renderTop();
   if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p><b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 관리실이 열려요.</p></div></div></section>`; return; }
   if (!D()) { main.innerHTML = loginView(); return; }
-  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView }[T.tab] || todayView)()}</div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView, lotto: lottoTView, stock: stockTView, cafe: cafeTView }[T.tab] || todayView)()}</div></section>`;
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (T.pending) render(); }, 0));
+
+
+/* ───── 복권방 · 로또 · 증권거래소 · 보드카페 ───── */
+async function loadE() { try { T.e = await tcall('tecon'); T.lotDraft = null; T.stDraft = null; T.force = true; render(); } catch (e) { toast(e.message, true); } }
+const ballT = (n, hit) => `<span class="ball ${hit ? 'hit' : ''}">${n}</span>`;
+const waitE = t => `<h2>${t}</h2><p class="mute">불러오는 중이에요…</p>`;
+function lottoTView() {
+  if (!T.e) return waitE('복권방·로또');
+  const c = D().cfg, L = T.e.lotto, recs = T.e.lot.recs, coupons = recs.filter(r => r.kind === '쿠폰' && r.status !== '사용함');
+  if (!T.lotDraft) T.lotDraft = JSON.parse(JSON.stringify(T.e.lot.items));
+  const tot = T.lotDraft.filter(i => i.use).reduce((a, i) => a + Number(i.w || 0), 0) || 1;
+  return `<h2>${icon('ticket')} 복권방·로또</h2>
+  <div class="card"><h3>제${L.round}회 로또 추첨 (학급회의)</h3>
+    <p>이번 회차에 팔린 로또 <b>${L.tix.length}장</b> · 번호 ${c['로또개수']}개 · 1~${c['로또범위']}</p>
+    <div class="row"><button class="coral" data-act="drawOpen" ${L.tix.length ? '' : ''}>추첨 화면 열기</button><span class="small mute">추첨하면 당첨금(꿈)이 바로 통장에 들어가고 다음 회차로 넘어가요.</span></div>
+    <details style="margin-top:10px"><summary>이번 회차 로또 보기 (${L.tix.length}장)</summary>${L.tix.length ? `<div class="scroll"><table><tbody>${L.tix.map(t => `<tr><td>${esc(t.name)}</td><td><span class="balls">${t.nums.map(n => ballT(n)).join('')}</span></td><td class="small mute">${esc(t.t.slice(5))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">아직 없어요.</p>'}</details>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));margin-top:18px;align-items:start">
+    <div class="card"><h3>로또 규칙</h3>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:8px">
+        <div><label for="loP">1장 값 (꿈)</label><input id="loP" type="number" min="1" value="${c['로또가격']}"></div>
+        <div><label for="loL">한 회차에 1명 몇 장까지</label><input id="loL" type="number" min="1" value="${c['로또한도']}"></div>
+        <div><label for="loR">번호 범위 (1~)</label><input id="loR" type="number" min="6" max="45" value="${c['로또범위']}"></div>
+        <div><label for="loK">고르는 번호 개수</label><input id="loK" type="number" min="1" max="6" value="${c['로또개수']}"></div></div>
+      <label for="loZ">상금 (맞은 개수:꿈)</label><input id="loZ" value="${esc(c['로또상금'])}" placeholder="4개:50, 3개:10, 2개:2">
+      <div class="row end" style="margin-top:8px"><button data-act="loCfg">저장</button></div></div>
+    <div class="card"><h3>지난 추첨</h3>${L.draws.length ? L.draws.slice(0, 8).map(d => `<div style="border-top:1px solid var(--line);padding:6px 0"><b>제${d.round}회</b> <span class="small mute">${esc(d.t)} · ${d.sold}장</span><p class="balls" style="margin:4px 0">${d.nums.map(n => ballT(n, true)).join('')}</p><p class="small" style="margin:0">${d.wins.length ? d.wins.map(w => `${esc(w.name)} ${w.match}개 (+${w.prize})`).join(', ') : '당첨자 없음'}</p></div>`).join('') : '<p class="mute">아직 추첨하지 않았어요.</p>'}</div>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>즉석 복권 · 줄 쿠폰 ${coupons.length ? `<span class="pill sun">${coupons.length}</span>` : ''}</h3>
+    ${coupons.length ? `<div class="scroll"><table><tbody>${coupons.map(r => `<tr><td>${esc(r.d.slice(5))}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.pname)}</td><td><button class="sm" data-act="coupon" data-v="${esc(r.id)}">줬어요</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">줄 쿠폰이 없어요.</p>'}</div>
+  <div class="card" style="margin-top:18px"><h3>즉석 복권 상품 (복권판매사도 고칠 수 있어요)</h3>
+    <div class="row"><label class="inline">1장 값 <input id="lpP" type="number" min="1" value="${c['복권가격']}" style="width:80px"></label><label class="inline">하루 1명 <input id="lpL" type="number" min="1" value="${c['복권하루']}" style="width:80px">장까지</label><button class="sm" data-act="lpCfg">저장</button></div>
+    <div class="scroll"><table class="edit-rows" id="lotRows"><thead><tr><th>상품 이름</th><th>종류</th><th>꿈</th><th>확률 숫자</th><th>확률</th><th>남은 수량</th><th>사용</th><th></th></tr></thead><tbody>
+    ${T.lotDraft.map((i, k) => `<tr data-i="${k}"><td><input data-f="name" value="${esc(i.name)}" maxlength="30" aria-label="상품 이름"></td><td><select data-f="kind" aria-label="종류">${['꿈', '쿠폰', '꽝'].map(x => `<option ${i.kind === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td><input data-f="val" type="number" min="0" value="${i.val || 0}" style="width:70px" aria-label="꿈"></td><td><input data-f="w" type="number" min="0" value="${i.w || 0}" style="width:80px" aria-label="확률 숫자"></td>
+      <td class="num">${i.use ? Math.round((i.w || 0) / tot * 1000) / 10 + '%' : '-'}</td><td><input data-f="left" type="number" min="0" value="${i.left === '' ? '' : i.left}" placeholder="계속" style="width:80px" aria-label="남은 수량"></td>
+      <td><input data-f="use" type="checkbox" ${i.use ? 'checked' : ''} aria-label="사용"></td><td><button class="ghost sm" data-act="tlotDel" data-v="${k}">빼기</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:8px"><button class="ghost sm" data-act="tlotAdd">상품 더하기</button><button class="ghost sm" data-act="tlotCalc">확률 다시 계산</button><button data-act="tlotSave">저장하기</button></div></div>
+  <div class="card" style="margin-top:18px"><h3>복권 기록</h3>${recs.length ? `<div class="scroll" style="max-height:360px"><table><tbody>${recs.slice(0, 150).map(r => `<tr><td class="small">${esc(r.t.slice(5))}</td><td>${esc(r.name)}</td><td>${esc(r.pname)}</td><td>${r.kind === '쿠폰' ? (r.status === '사용함' ? '<span class="pill good">줬어요</span>' : '<span class="pill sun">받기 전</span>') : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">아직 없어요.</p>'}</div>`;
+}
+function readTLot() {
+  document.querySelectorAll('#lotRows tr[data-i]').forEach(tr => { const it = T.lotDraft[Number(tr.dataset.i)]; if (!it) return;
+    tr.querySelectorAll('[data-f]').forEach(el => { const f = el.dataset.f; it[f] = el.type === 'checkbox' ? el.checked : f === 'left' ? (el.value === '' ? '' : Number(el.value)) : f === 'val' || f === 'w' ? Number(el.value || 0) : el.value; }); });
+}
+function drawScreen() {
+  const c = D().cfg, L = T.e.lotto;
+  const el = document.createElement('div'); el.id = 'drawScreen';
+  el.innerHTML = `<h2>제${L.round}회 가람슬기 로또 추첨</h2><p style="font-size:22px;margin:0">팔린 로또 ${L.tix.length}장 · 번호 ${c['로또개수']}개</p>
+    <div class="big" id="dsBalls">${Array.from({ length: c['로또개수'] }, () => '<div class="bb">?</div>').join('')}</div>
+    <div class="wins" id="dsWins"></div>
+    <div class="row" id="dsBtns"><button class="coral" id="dsGo" style="font-size:22px;padding:12px 28px">추첨 시작!</button><button class="ghost" id="dsMan">번호 직접 넣기</button><button class="ghost" id="dsClose">닫기</button></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); T.force = true; render(); };
+  el.querySelector('#dsClose').onclick = close;
+  const run = async nums => {
+    el.querySelector('#dsBtns').hidden = true;
+    let r; try { r = await tcall('tlottoDraw', { nums }); } catch (e) { toast(e.message, true); el.querySelector('#dsBtns').hidden = false; return; }
+    T.e.lotto = r.lotto; const balls = el.querySelectorAll('.bb');
+    for (let i = 0; i < r.draw.nums.length; i++) { await new Promise(res => setTimeout(res, 1100)); balls[i].textContent = r.draw.nums[i]; balls[i].classList.add('on'); }
+    await new Promise(res => setTimeout(res, 900));
+    const P = Object.entries(r.lotto.prize).sort((a, b) => b[0] - a[0]);
+    el.querySelector('#dsWins').innerHTML = r.draw.wins.length ? `<h3 style="font-size:30px;margin:0 0 8px">축하해요! 🎉</h3>${P.map(([m, z]) => { const w = r.draw.wins.filter(x => x.match === Number(m)); return w.length ? `<p style="margin:6px 0"><b>${m}개 맞힘 (꿈 ${z}개)</b> · ${w.map(x => esc(x.name)).join(', ')}</p>` : ''; }).join('')}` : '<h3 style="font-size:28px">이번에는 당첨된 친구가 없어요!</h3>';
+    el.querySelector('#dsBtns').hidden = false; el.querySelector('#dsGo').remove(); el.querySelector('#dsMan').remove();
+    T.e = await tcall('tecon'); D().bal && load(true);
+  };
+  el.querySelector('#dsGo').onclick = () => G.confirm('추첨할까요?', '당첨금이 바로 지급되고 다음 회차로 넘어가요. 되돌릴 수 없어요.', '추첨하기').then(ok => ok && run([]));
+  el.querySelector('#dsMan').onclick = () => { const v = prompt(`추첨기에서 뽑은 번호 ${c['로또개수']}개를 쉼표로 적어 주세요.`); if (!v) return; const nums = v.split(/\D+/).filter(Boolean).map(Number); run(nums); };
+}
+
+const SCORE_T = ['', '아주 아쉬워요', '아쉬워요', '보통', '좋아요', '아주 좋아요'];
+function stockTView() {
+  if (!T.e) return waitE('증권거래소');
+  const c = D().cfg, Sx = T.e.stock, Jm = J(), A = D().assign[G.month()] || [];
+  if (!T.stDraft) T.stDraft = JSON.parse(JSON.stringify(Sx.list));
+  const holders = jid => A.filter(r => r.j === jid && r.sid).map(r => nm(r.sid)).join(', ');
+  const today = G.today();
+  const studs = D().students, P = Object.fromEntries(Sx.list.map(s => [s.id, s]));
+  return `<h2>${icon('chart')} 증권거래소</h2>
+  <div class="card"><div class="row"><label class="inline"><input type="checkbox" id="stOpen" ${String(c['주식거래']).toUpperCase() === 'O' ? 'checked' : ''}> 학생이 주식을 사고팔 수 있어요</label>
+    <label class="inline">점수 1점에 <input id="stStep" type="number" min="1" max="30" value="${c['주가폭']}" style="width:70px">% 오르내림</label><button class="sm" data-act="stCfg">저장</button></div>
+    <p class="small mute" style="margin:6px 0 0">3점은 그대로, 4점 +${c['주가폭']}%, 5점 +${2 * c['주가폭']}%, 2점 -${c['주가폭']}%, 1점 -${2 * c['주가폭']}%. 같은 날 다시 매기면 그날 처음 주가를 기준으로 다시 계산해요.</p></div>
+  <div class="card" style="margin-top:18px"><h3>오늘 점수와 주가</h3><div class="scroll"><table><thead><tr><th>종목</th><th>점수 매기는 친구</th><th class="num">주가</th><th>오늘</th><th>점수 매기기</th><th>주가 바로 정하기</th></tr></thead><tbody>
+    ${Sx.list.filter(s => s.use).map(s => { const h = (Sx.hist[s.id] || []), last = h[h.length - 1], td = last && last.d === today ? last : null;
+      return `<tr><td><b>${icon(s.icon)} ${esc(s.name)}</b><br><span class="small mute">${esc(s.link)}</span></td><td class="small">${esc(Jm[s.job]?.name || '선생님')}<br>${esc(holders(s.job)) || '<span class="mute">맡은 친구 없음</span>'}</td>
+      <td class="num"><b>${s.price}</b></td><td class="small">${td ? `${td.score ? td.score + '점 ' : ''}${esc(td.memo)}<br><span class="mute">${esc(td.by)}</span>` : '<span class="mute">아직</span>'}</td>
+      <td style="white-space:nowrap">${[1, 2, 3, 4, 5].map(n => `<button class="sm ${td && td.score === n ? '' : 'ghost'}" data-act="stScoreT" data-v="${esc(s.id)}" data-sc="${n}" title="${SCORE_T[n]}">${n}</button>`).join(' ')}</td>
+      <td style="white-space:nowrap"><input id="sp_${esc(s.id)}" type="number" min="1" value="${s.price}" style="width:70px" aria-label="${esc(s.name)} 주가"><button class="sm" data-act="stPrice" data-v="${esc(s.id)}">정하기</button></td></tr>`; }).join('')}
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:18px"><h3>종목 관리</h3><p class="small mute">종목마다 학급 일과 점수를 매길 직업을 연결해요. 그 직업을 맡은 친구가 학생 화면에서 점수를 매겨요.</p>
+    <div class="scroll"><table class="edit-rows" id="stRows"><thead><tr><th>이름</th><th>아이콘</th><th>연결된 학급 일 (질문)</th><th>설명</th><th>점수 매기는 직업</th><th>주가</th><th>사용</th><th></th></tr></thead><tbody>
+    ${T.stDraft.map((s, k) => `<tr data-i="${k}"><td><input data-f="name" value="${esc(s.name)}" maxlength="20" aria-label="이름"></td>
+      <td><select data-f="icon" aria-label="아이콘">${G.ICON_KEYS.map(x => `<option ${s.icon === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td><input data-f="link" value="${esc(s.link)}" maxlength="80" aria-label="연결된 학급 일"></td><td><input data-f="desc" value="${esc(s.desc)}" maxlength="120" aria-label="설명"></td>
+      <td><select data-f="job" aria-label="직업"><option value="">선생님만</option>${D().jobs.map(j => `<option value="${esc(j.id)}" ${s.job === j.id ? 'selected' : ''}>${esc(j.name)}</option>`).join('')}</select></td>
+      <td><input data-f="price" type="number" min="1" value="${s.price}" style="width:70px" aria-label="주가"></td><td><input data-f="use" type="checkbox" ${s.use ? 'checked' : ''} aria-label="사용"></td>
+      <td><button class="ghost sm" data-act="stDel" data-v="${k}">빼기</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:8px"><button class="ghost sm" data-act="stAdd">종목 더하기</button><button data-act="stSave">저장하기</button></div></div>
+  <div class="card" style="margin-top:18px"><h3>학생별 주식</h3>${Object.keys(Sx.hold).length ? `<div class="scroll"><table><thead><tr><th>학생</th><th>가진 주식</th><th class="num">지금 값</th><th class="num">손익</th></tr></thead><tbody>${studs.filter(s => (Sx.hold[s.id] || []).length).map(s => { const H = Sx.hold[s.id], v = H.reduce((a, h) => a + h.val, 0), co = H.reduce((a, h) => a + h.cost, 0);
+      return `<tr><td>${s.no}번 ${esc(s.name)}</td><td class="small">${H.map(h => `${esc(P[h.st]?.name || h.st)} ${h.qty}주`).join(', ')}</td><td class="num">${v}</td><td class="num ${v >= co ? 'up' : 'down'}">${v - co >= 0 ? '+' : ''}${v - co}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mute">아직 주식을 산 학생이 없어요.</p>'}</div>`;
+}
+function readTSt() {
+  document.querySelectorAll('#stRows tr[data-i]').forEach(tr => { const it = T.stDraft[Number(tr.dataset.i)]; if (!it) return;
+    tr.querySelectorAll('[data-f]').forEach(el => { const f = el.dataset.f; it[f] = el.type === 'checkbox' ? el.checked : f === 'price' ? Number(el.value || 1) : el.value; }); });
+}
+const GST = { '좋음': 'good', '부품 빠짐': 'sun', '고장': 'bad' };
+function cafeTView() {
+  if (!T.e) return waitE('보드카페');
+  const C = T.e.cafe, c = D().cfg, Jm = J(), A = D().assign[G.month()] || [];
+  const owner = A.filter(r => r.j === 'boardgame' && r.sid).map(r => nm(r.sid)).join(', ');
+  return `<h2>${icon('cup')} 보드카페</h2><p class="mute">보드카페 사장: <b>${esc(owner) || '이번 달 아직 없어요'}</b> · 사장은 학생 화면에서 빌려주기·돌려받기·예약 확인·게임 관리를 해요.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
+    <div class="card"><h3>지금 빌려 간 게임</h3>${C.open.length ? `<table><tbody>${C.open.map(r => `<tr><td><b>${esc(r.game)}</b></td><td>${esc(r.name)}</td><td class="small">${esc(r.out.slice(5))}</td><td><button class="sm" data-act="cRet" data-v="${esc(r.id)}">돌려받기</button></td></tr>`).join('')}</tbody></table>` : '<p class="mute">없어요.</p>'}</div>
+    <div class="card"><h3>예약 시간표</h3><label for="cSlots">쉬는 시간 (한 줄에 하나)</label><textarea id="cSlots" rows="6">${esc(c['보드시간'])}</textarea><div class="row end"><button class="sm" data-act="cSlots">저장</button></div></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>다가오는 예약</h3>${C.resv.length ? `<div class="scroll"><table><tbody>${C.resv.map(r => `<tr><td>${esc(G.dateLabel(r.d))}</td><td>${esc(r.slot)}</td><td>${esc(r.name)}</td><td>${esc(r.game)}</td><td>${r.status === '예약' ? `<button class="ghost sm" data-act="cResv" data-v="${esc(r.id)}" data-s="취소">취소</button>` : `<span class="pill">${esc(r.status)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">예약이 없어요.</p>'}</div>
+  <div class="card" style="margin-top:18px"><h3>보드게임 목록</h3><div class="scroll"><table class="edit-rows"><thead><tr><th>이름</th><th>개수</th><th>상태</th><th>메모</th><th>사용</th><th></th></tr></thead><tbody>
+    ${[...C.games, { id: 'new', name: '', count: 1, status: '좋음', memo: '', use: true }].map(g => `<tr><td><input data-f="name" value="${esc(g.name)}" placeholder="${g.id === 'new' ? '새 게임 이름' : ''}" maxlength="30" aria-label="게임 이름"></td>
+      <td><input data-f="count" type="number" min="1" max="9" value="${g.count}" style="width:60px" aria-label="개수"></td>
+      <td><select data-f="status" aria-label="상태">${['좋음', '부품 빠짐', '고장'].map(x => `<option ${g.status === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td><input data-f="memo" value="${esc(g.memo)}" maxlength="80" aria-label="메모"></td><td><input data-f="use" type="checkbox" ${g.use ? 'checked' : ''} aria-label="사용"></td>
+      <td style="white-space:nowrap"><button class="sm" data-act="cGame" data-v="${esc(g.id)}">${g.id === 'new' ? '더하기' : '저장'}</button>${g.id === 'new' ? '' : ` <button class="ghost sm" data-act="cGameDel" data-v="${esc(g.id)}">빼기</button>`}</td></tr>`).join('')}
+  </tbody></table></div></div>
+  <div class="card" style="margin-top:18px"><h3>빌려주기 기록</h3>${C.log.length ? `<div class="scroll" style="max-height:360px"><table><tbody>${C.log.map(r => `<tr><td>${esc(r.game)}</td><td>${esc(r.name)}</td><td class="small">${esc(r.out.slice(5))}</td><td class="small">${r.back ? esc(r.back.slice(5)) : '<span class="pill sun">빌려 감</span>'}</td><td class="small">${esc(r.memo)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">아직 없어요.</p>'}</div>`;
+}
 
 function loginView() {
   return `<section class="band"><div class="wrap" style="max-width:520px">
@@ -483,6 +626,7 @@ async function load(quiet) {
   T.d = r;
   if (!quiet) T.force = true;
   render();
+  if (ECON_T.includes(T.tab) && !T.e) loadE();
 }
 function logout() { T.pw = ''; T.d = null; sessionStorage.removeItem('garam_t'); G.store.del('garam_t'); T.force = true; render(); }
 async function setDay(sid, patch) { const r = await tcall('tsetDay', { date: T.date, sid, patch }); D().day = r.day; render(); }
@@ -621,6 +765,28 @@ document.addEventListener('click', e => {
     case 'rPlay': act(b, async () => { const r = await tcall('tradio', { id: v, played: b.dataset.r === '1' }); D().radio = r.radio; render(); }); break;
     case 'rDel': act(b, async () => { const r = await tcall('tradio', { id: v, del: true }); D().radio = r.radio; render(); }); break;
 
+    case 'drawOpen': drawScreen(); break;
+    case 'loCfg': act(b, async () => { const r = await tcall('tcfg', { cfg: { '로또가격': Number($('#loP').value), '로또한도': Number($('#loL').value), '로또범위': Number($('#loR').value), '로또개수': Number($('#loK').value), '로또상금': $('#loZ').value } }); D().cfg = r.cfg; T.force = true; render(); toast('로또 규칙을 저장했어요.'); }); break;
+    case 'lpCfg': act(b, async () => { const r = await tcall('tcfg', { cfg: { '복권가격': Number($('#lpP').value), '복권하루': Number($('#lpL').value) } }); D().cfg = r.cfg; T.force = true; render(); toast('저장했어요.'); }); break;
+    case 'coupon': act(b, async () => { const r = await tcall('tcoupon', { id: v, used: true }); T.e.lot.recs = r.recs; T.force = true; render(); }); break;
+    case 'tlotAdd': readTLot(); T.lotDraft.push({ name: '', kind: '쿠폰', val: 0, w: 5, left: '', use: true }); T.force = true; render(); break;
+    case 'tlotDel': readTLot(); T.lotDraft.splice(Number(v), 1); T.force = true; render(); break;
+    case 'tlotCalc': readTLot(); T.force = true; render(); break;
+    case 'tlotSave': readTLot(); act(b, async () => { const r = await tcall('lotItems', { items: T.lotDraft }); T.e.lot.items = r.items; T.lotDraft = null; T.force = true; render(); toast('복권 상품을 저장했어요.'); }); break;
+    case 'stCfg': act(b, async () => { const r = await tcall('tcfg', { cfg: { '주식거래': $('#stOpen').checked ? 'O' : '', '주가폭': Number($('#stStep').value) } }); D().cfg = r.cfg; T.force = true; render(); toast('저장했어요.'); }); break;
+    case 'stScoreT': act(b, async () => { const r = await tcall('stockScore', { st: v, score: Number(b.dataset.sc), memo: '선생님이 매겼어요' }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); }); break;
+    case 'stPrice': act(b, async () => { await tcall('tstockPrice', { st: v, price: Number($('#sp_' + v).value) }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); toast('주가를 정했어요.'); }); break;
+    case 'stAdd': readTSt(); T.stDraft.push({ name: '', icon: 'coin', link: '', desc: '', job: '', price: 10, use: true }); T.force = true; render(); break;
+    case 'stDel': readTSt(); T.stDraft.splice(Number(v), 1); T.force = true; render(); break;
+    case 'stSave': readTSt(); act(b, async () => { await tcall('tstocks', { list: T.stDraft }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); toast('종목을 저장했어요.'); }); break;
+    case 'cRet': act(b, async () => { const r = await tcall('cafeReturn', { id: v }); T.e.cafe = r.cafe; T.force = true; render(); }); break;
+    case 'cResv': act(b, async () => { const r = await tcall('cafeResv', { id: v, status: b.dataset.s }); T.e.cafe = r.cafe; T.force = true; render(); }); break;
+    case 'cSlots': act(b, async () => { const r = await tcall('tcfg', { cfg: { '보드시간': $('#cSlots').value } }); D().cfg = r.cfg; T.e = await tcall('tecon'); T.force = true; render(); toast('저장했어요.'); }); break;
+    case 'cGame': { const tr = b.closest('tr'), f = k => tr.querySelector(`[data-f="${k}"]`);
+      const game = { id: v === 'new' ? '' : v, name: f('name').value, count: Number(f('count').value || 1), status: f('status').value, memo: f('memo').value, use: f('use').checked };
+      act(b, async () => { const r = await tcall('cafeGame', { game }); T.e.cafe = r.cafe; T.force = true; render(); toast('저장했어요.'); }); break; }
+    case 'cGameDel': G.confirm('게임을 뺄까요?', '목록에서 이 게임을 빼요.', '뺄게요').then(ok => ok && act(null, async () => { const r = await tcall('cafeGameDel', { id: v }); T.e.cafe = r.cafe; T.force = true; render(); })); break;
+
     case 'cfgSave': {
       const cfg = { '마을이름': $('#cName').value, '학급': $('#cClass').value, '교사이름': $('#cT').value, '생활목표': $('#cGoal').value, '알림': $('#cNote').value, '세금': Number($('#cTax').value), '대체수당': Number($('#cCover').value), '대체1': $('#cSub1').value, '대체2': $('#cSub2').value, '나무횟수': Number($('#cTree').value), '낚시횟수': Number($('#cFish').value), '게시글횟수': Number($('#cPosts').value), '게시판승인': $('#cApprove').checked ? 'O' : '' };
       act(b, async () => { const r = await tcall('tcfg', { cfg }); D().cfg = r.cfg; T.force = true; render(); toast('저장했어요.'); });
@@ -641,6 +807,7 @@ function route() {
   T.tab = TABS.some(t => t[0] === h) ? h : 'today';
   if (T.tab !== 'students') T.roster = null;
   T.force = true; render(); window.scrollTo(0, 0);
+  if (ECON_T.includes(T.tab) && D()) loadE();
 }
 window.addEventListener('hashchange', route);
 route();

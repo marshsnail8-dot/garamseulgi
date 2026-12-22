@@ -54,6 +54,8 @@
 
   /* ───── 직업 아이콘 ───── */
   const IC = {
+    chart: '<path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-6"/><path d="M14 8h4v4"/>',
+    cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.2 1.1 6L12 16.7 6.5 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
     coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.4-1-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2 0 2.8 5 1.5 5 4 0 1.2-1 2-2.5 2-1.2 0-2.2-.6-2.6-1.6M12 6.5v1.5M12 16v1.5"/>',
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
@@ -503,7 +505,10 @@
     { id: 'house', name: '우리 집', x: 600, y: 700, w: 150, go: 'house', wall: '#fff8e8', roof: '#3f8f9a', ic: 'heart', tri: 1 },
     { id: 'board', name: '마을 게시판', x: 600, y: 410, w: 120, go: 'board' },
     { id: 'tree', name: '과일나무', x: 120, y: 700, w: 150, go: 'play', tab: 'tree' },
-    { id: 'pond', name: '낚시 연못', x: 1065, y: 720, w: 200, go: 'play', tab: 'fish' }
+    { id: 'pond', name: '낚시 연못', x: 1065, y: 720, w: 200, go: 'play', tab: 'fish' },
+    { id: 'lotto', name: '복권방', x: 108, y: 266, w: 145, go: 'lotto', wall: '#fff3c8', roof: '#e8463d', ic: 'ticket' },
+    { id: 'stock', name: '증권거래소', x: 1105, y: 266, w: 150, go: 'stock', wall: '#eef2f7', roof: '#2f4a7a', ic: 'chart', tri: 1 },
+    { id: 'cafe', name: '보드카페', x: 842, y: 768, w: 128, go: 'cafe', wall: '#f3e3cc', roof: '#5fbfa8', ic: 'cup', tri: 1 }
   ];
   const bld = b => `<svg viewBox="0 0 200 190" class="bld"><g stroke="${O}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
     <ellipse cx="100" cy="182" rx="88" ry="8" fill="rgba(0,0,0,.18)" stroke="none"/>
@@ -535,7 +540,7 @@
   G.placeArt = pl => G.art('b_' + pl.id, G.placeSvg(pl), pl.name);
   const PATHS = `<g stroke="#ecd9a6" stroke-width="44" stroke-linecap="round" fill="none">
       <path d="M600 420 V250"/><path d="M600 420 Q440 380 300 285"/><path d="M600 420 Q760 380 900 285"/><path d="M600 420 Q380 450 170 490"/><path d="M600 420 Q820 450 1030 490"/>
-      <path d="M600 420 Q470 520 365 605"/><path d="M600 420 Q730 520 835 605"/><path d="M600 420 V705"/><path d="M600 420 Q320 600 140 700"/><path d="M600 420 Q860 600 1030 690"/>
+      <path d="M600 420 Q470 520 365 605"/><path d="M600 420 Q730 520 835 605"/><path d="M600 420 V705"/><path d="M600 420 Q320 600 140 700"/><path d="M600 420 Q860 600 1030 690"/><path d="M600 420 Q360 330 115 280"/><path d="M600 420 Q840 330 1100 280"/><path d="M835 605 Q838 690 842 770"/>
     </g><circle cx="600" cy="430" r="96" fill="#ecd9a6"/><circle cx="600" cy="430" r="96" fill="none" stroke="#dcc58c" stroke-width="5" stroke-dasharray="14 10"/>`;
   G.mapGround = () => G.hasArt('map') ? `<img class="artimg ground" src="${G.IMG}/art/map.png" alt="" draggable="false"><svg class="ground" viewBox="0 0 1200 780" preserveAspectRatio="none" aria-hidden="true" style="opacity:.9">${PATHS}</svg>` : `<svg class="ground" viewBox="0 0 1200 780" preserveAspectRatio="none" aria-hidden="true">
     <rect width="1200" height="780" fill="#a9d27a"/>

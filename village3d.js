@@ -117,7 +117,10 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     { id: 'radio', name: '방송국', go: 'radio', ...M2(835, 596, 4.5), w: 6, d: 4.5, h: 3.4, wall: '#e8e2f6', roof: '#6a5fb5', kind: 'radio' },
     { id: 'board', name: '마을 게시판', go: 'board', ...M2(600, 410, .6), w: 4, d: .6, h: 2.4, kind: 'board' },
     { id: 'tree', name: '과일나무', go: 'play', tab: 'tree', ...M2(120, 700, 3), w: 3, d: 3, h: 6, kind: 'tree' },
-    { id: 'pond', name: '낚시 연못', go: 'play', tab: 'fish', ...M2(1065, 740, 9), w: 12, d: 9, h: 0, kind: 'pond' }
+    { id: 'pond', name: '낚시 연못', go: 'play', tab: 'fish', ...M2(1065, 740, 9), w: 12, d: 9, h: 0, kind: 'pond' },
+    { id: 'lotto', name: '복권방', go: 'lotto', ...M2(108, 266, 5), w: 6, d: 5, h: 3.4, wall: '#fff3c8', roof: '#e8463d', kind: 'shop' },
+    { id: 'stock', name: '증권거래소', go: 'stock', ...M2(1105, 266, 5), w: 7, d: 5, h: 3.8, wall: '#eef2f7', roof: '#2f4a7a', kind: 'bank' },
+    { id: 'cafe', name: '보드카페', go: 'cafe', ...M2(842, 768, 4.5), w: 6, d: 4.5, h: 3.4, wall: '#f3e3cc', roof: '#5fbfa8', kind: 'house' }
   ];
   const HOUSE_COLS = ['#e0607e', '#4f7fb0', '#6b7d2f', '#f08a32', '#3f8f9a', '#a3683c', '#6a5fb5', '#d8453b', '#5fa04a'];
   const COL_X = [-34, -26, -18, -10, 10, 18, 26, 34];
