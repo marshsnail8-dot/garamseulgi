@@ -344,7 +344,7 @@
     const sb = (item, part, extra = '') => {
       const m = SBM()[item]; if (!m || !m.p[part] || !G.hasArt('sb_' + item)) return '';
       const [x, y, w, h, ax] = m.p[part];
-      return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${ax} 0 ${w} ${h}" overflow="hidden"><image href="${G.IMG}/art/sb_${item}.png" width="${m.W}" height="${m.H}"${extra}/></svg>`;
+      return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${ax} 0 ${w} ${h}" overflow="hidden"><image href="${G.IMG}/art/sb_${item}.png${m.v ? '?v=' + m.v : ''}" width="${m.W}" height="${m.H}"${extra}/></svg>`;
     };
     const s0 = rgb(G.SKIN[0]), s1 = rgb(G.SKIN[L.skin | 0] || G.SKIN[0]), r = s1.map((v, i) => (v / s0[i]).toFixed(3));
     let defs = `<filter id="${uid}sk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${r[0]} 0 0 0 0 0 ${r[1]} 0 0 0 0 0 ${r[2]} 0 0 0 0 0 1 0"/></filter>`;
