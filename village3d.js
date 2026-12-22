@@ -470,11 +470,12 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
     if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
     const person = (lk, o) => {
-      const paper = G.hasLayers && G.hasLayers();
-      const st = !paper && o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
+      const paper = G.hasLayers && G.hasLayers() && !(G.hasSide && G.hasSide());
+      let st = !paper && o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
+      if (o.dir === 'side' && st === 2) st = 1;   // 옆모습은 걷는 그림 한 장과 선 그림을 번갈아
       const t = lookTex(lk, paper ? 'front' : o.dir || 'front', st, o === P);
       if (!t) { drawPerson(lk, o.x, o.z, o.a, o.walkT, o.moving); o.card = false; return; }
-      const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .14 : 0;
+      const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * (paper ? .14 : .05) : 0;
       if (paper) {
         // 종이 인형처럼: 왼쪽·오른쪽으로 방향을 바꾸면 카드가 빙글 뒤집혀요
         const now = performance.now(), dt = Math.min(.1, ((now - (o.tT || now)) / 1000)); o.tT = now;

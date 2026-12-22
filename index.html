@@ -344,19 +344,41 @@ function map2dView() {
     <p class="small mute" style="margin-top:14px">땅을 누르면 걸어가고, 건물을 누르면 들어가요. 친구를 누르면 친구네 집에 놀러 가요. ${window.V3 && V3.supported() ? '<button class="sm ghost" data-act="map3d">3D 마을로 보기</button>' : ''}</p>
   </div></section>`;
 }
-let walkT = 0;
+let walkT = 0, stepT = 0;
+// 걷는 방향의 그림(앞·옆·뒤)과 발걸음 그림들
+const WALKF = {};
+function walkFrames(look, dir) {
+  const key = dir + JSON.stringify(look || {});
+  if (!WALKF[key]) {
+    const o = { nobg: true, label: '내 캐릭터', dir };
+    WALKF[key] = dir === 'side' ? [person(look, { ...o, step: 1 }), person(look, o)] : [person(look, { ...o, step: 1 }), person(look, o), person(look, { ...o, step: 2 }), person(look, o)];
+  }
+  return WALKF[key];
+}
 function walkTo(x, y, then) {
   const w = $('#walker'); if (!w) return then && then();
   const dx = x - S.pos.x, dy = y - S.pos.y, dist = Math.hypot(dx, dy);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur = reduce ? 0 : Math.min(2.2, Math.max(.25, dist / 360));
-  if (Math.abs(dx) > 4) w.classList.toggle('left', dx < 0);
+  const inner = w.querySelector('.inner'), look = S.st.me && S.st.me.look;
+  const side = Math.abs(dx) > Math.abs(dy) * 1.1, dir = side ? 'side' : dy < 0 ? 'back' : 'front';
+  w.classList.toggle('left', side && dx < 0);
+  clearInterval(stepT);
+  if (inner && !reduce && dist > 4 && G.hasSide && G.hasSide()) {
+    const fr = walkFrames(look, dir); let i = 0;
+    inner.innerHTML = fr[0];
+    stepT = setInterval(() => { i = (i + 1) % fr.length; inner.innerHTML = fr[i]; }, 140);
+  }
   w.classList.add('walking');
   w.style.transitionDuration = dur + 's';
   w.style.left = x / 12 + '%'; w.style.top = y / 7.8 + '%'; w.style.zIndex = Math.round(y) + 1;
   S.pos = { x, y }; G.store.set('garam_pos', S.pos);
   clearTimeout(walkT);
-  walkT = setTimeout(() => { w.classList.remove('walking'); then && then(); }, dur * 1000 + 30);
+  walkT = setTimeout(() => {
+    w.classList.remove('walking'); clearInterval(stepT);
+    if (inner && G.hasSide && G.hasSide()) { inner.innerHTML = person(look, { nobg: true, label: '내 캐릭터' }); w.classList.remove('left'); }
+    then && then();
+  }, dur * 1000 + 30);
 }
 function mapPoint(e) {
   const m = $('#map').getBoundingClientRect();
