@@ -114,24 +114,24 @@
   const hi = (d, o = .22) => `<path d="${d}" fill="#ffffff" opacity="${o}"/>`;
 
   /* 몸 */
-  const ARM = s => `translate(${200 + s * 51} 258) rotate(${s * -34})`;
-  const HAND_R = [286, 312], HAND_L = [114, 312];
-  const armSkin = k => [-1, 1].map(s => `<g transform="${ARM(s)}"><rect x="-11" y="-6" width="22" height="70" rx="11" fill="${F(k.sk)}"/><ellipse cx="0" cy="68" rx="13" ry="14" fill="${F(k.sk)}"/></g>`).join('');
-  const sleeves = (c, len, ex = '') => [-1, 1].map(s => `<g transform="${ARM(s)}"><rect x="-15" y="-12" width="30" height="${len}" rx="13" fill="${F(c)}"/>${ex}</g>`).join('');
-  const TORSO = 'M152 244 Q200 236 248 244 Q262 250 263 268 L260 346 Q200 352 140 346 L137 268 Q138 250 152 244Z';
-  const shirt = (c, len, body = '', sc = c, sex = '') => `<path d="${TORSO}" fill="${F(c)}"/>${body}${sleeves(sc, len, sex)}`;
-  const neck = (c = '#000000', o = .08) => `<path d="M178 244 Q200 262 222 244" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="5" stroke-linecap="round"/>`;
+  const ARM = s => `translate(${200 + s * 57} 258) rotate(${s * -34})`;
+  const HAND_R = [300, 321], HAND_L = [100, 321];
+  const armSkin = k => [-1, 1].map(s => `<g transform="${ARM(s)}"><rect x="-11" y="-6" width="22" height="78" rx="11" fill="${F(k.sk)}"/><ellipse cx="0" cy="76" rx="13" ry="14" fill="${F(k.sk)}"/></g>`).join('');
+  const sleeves = (c, len, ex = '') => [-1, 1].map(s => `<g transform="${ARM(s)}"><path d="M-16 2 C-16 -14 16 -14 16 2 V${len - 22} Q16 ${len - 12} 6 ${len - 12} H-6 Q-16 ${len - 12} -16 ${len - 22}Z" fill="${F(c)}"/>${ex}</g>`).join('');
+  const TORSO = 'M152 242 C166 240 176 240 181 241 Q200 260 219 241 C224 240 234 240 248 242 C262 244 270 254 268 272 L260 346 Q200 352 140 346 L132 272 C130 254 138 244 152 242Z';
+  const shirt = (c, len, body = '', sc = c, sex = '') => `${sleeves(sc, len, sex)}<path d="${TORSO}" fill="${F(c)}"/>${body}`;
+  const neck = (c = '#000000', o = .08) => `<path d="M180 242 Q200 262 220 242" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="5" stroke-linecap="round"/>`;
   const TOP = {
     top_white: k => shirt('#fbf9f4', 32, neck()),
     top_garam: k => shirt('#7fc47c', 32, neck() + clover(200, 296, 1.1, '#e9f6d8')),
     top_stripe: k => shirt('#fbf9f4', 32, `<g fill="#34508f">${[262, 286, 310, 334].map(y => `<rect x="138" y="${y}" width="124" height="10" rx="3"/>`).join('')}</g>` + neck(), '#fbf9f4', [2, 18].map(y => `<rect x="-15" y="${y}" width="30" height="7" fill="#34508f"/>`).join('')),
-    top_hood: k => `<path d="M150 250 Q200 224 250 250 Q240 236 200 232 Q160 236 150 250Z" fill="${F('#e9c25e')}"/>` + shirt('#f4d572', 62, `<path d="M172 248 Q200 270 228 248" fill="#e2bd58"/><path d="M190 256 v26 M210 256 v26" stroke="#fffdf4" stroke-width="3.5" stroke-linecap="round"/><path d="M168 304 H232 L226 334 H174Z" fill="#e8c560"/><rect x="138" y="334" width="124" height="14" rx="6" fill="#e2bd58"/>`, '#f4d572', '<rect x="-15" y="44" width="30" height="10" rx="5" fill="#e2bd58"/>'),
+    top_hood: k => `<path d="M150 250 Q200 224 250 250 Q240 236 200 232 Q160 236 150 250Z" fill="${F('#e9c25e')}"/>` + shirt('#f4d572', 70, `<path d="M172 248 Q200 270 228 248" fill="#e2bd58"/><path d="M190 256 v26 M210 256 v26" stroke="#fffdf4" stroke-width="3.5" stroke-linecap="round"/><path d="M168 304 H232 L226 334 H174Z" fill="#e8c560"/><rect x="138" y="334" width="124" height="14" rx="6" fill="#e2bd58"/>`, '#f4d572', '<rect x="-15" y="50" width="30" height="10" rx="5" fill="#e2bd58"/>'),
     top_soccer: k => shirt('#3f7fd2', 32, `<g fill="#f6f8fc"><rect x="168" y="244" width="18" height="104"/><rect x="214" y="244" width="18" height="104"/></g><path d="M180 243 L200 266 L220 243" fill="#ffffff" stroke="#2d63b0" stroke-width="4" stroke-linejoin="round"/>`, '#3f7fd2', '<rect x="-15" y="12" width="30" height="7" fill="#ffffff"/>'),
-    top_chef: k => shirt('#fbfaf7', 46, `<path d="M184 242 Q200 252 216 242 L214 252 Q200 260 186 252Z" fill="#ecebe6"/><path d="M200 256 V346" stroke="#e7e5df" stroke-width="3"/><g fill="#d8d4cc">${[272, 296, 320].map(y => `<circle cx="184" cy="${y}" r="4.5"/><circle cx="216" cy="${y}" r="4.5"/>`).join('')}</g>`, '#fbfaf7', '<rect x="-16" y="26" width="32" height="12" rx="6" fill="#ecebe6"/>'),
+    top_chef: k => shirt('#fbfaf7', 52, `<path d="M184 242 Q200 252 216 242 L214 252 Q200 260 186 252Z" fill="#ecebe6"/><path d="M200 256 V346" stroke="#e7e5df" stroke-width="3"/><g fill="#d8d4cc">${[272, 296, 320].map(y => `<circle cx="184" cy="${y}" r="4.5"/><circle cx="216" cy="${y}" r="4.5"/>`).join('')}</g>`, '#fbfaf7', '<rect x="-16" y="30" width="32" height="12" rx="6" fill="#ecebe6"/>'),
     top_police: k => shirt('#9cc0ea', 32, `<path d="M182 242 L200 262 L218 242 L212 238 L200 252 L188 238Z" fill="#86acd9"/><path d="M200 262 V332" stroke="#7ea3d1" stroke-width="3"/><g fill="#8bb0dc"><rect x="156" y="276" width="30" height="24" rx="4"/><rect x="214" y="276" width="30" height="24" rx="4"/></g><circle cx="230" cy="266" r="7" fill="#c9ced6"/><rect x="138" y="330" width="124" height="14" rx="5" fill="#2e3340"/><rect x="192" y="331" width="16" height="12" rx="2" fill="#c9ced6"/>`, '#9cc0ea', '<rect x="-15" y="-10" width="30" height="8" rx="3" fill="#2e3f66"/>'),
-    top_fire: k => shirt('#2c3652', 60, `<g fill="#f3e06a"><rect x="138" y="290" width="124" height="9"/><rect x="138" y="326" width="124" height="9"/></g><g fill="#c9cfd8"><rect x="138" y="299" width="124" height="4"/><rect x="138" y="335" width="124" height="4"/></g><path d="M200 248 V346" stroke="#1f273d" stroke-width="3"/><path d="M184 242 Q200 252 216 242" fill="none" stroke="#1f273d" stroke-width="6"/>`, '#2c3652', '<rect x="-15" y="22" width="30" height="8" fill="#f3e06a"/><rect x="-15" y="40" width="30" height="8" fill="#f3e06a"/>'),
-    top_hanbok: k => shirt('#bfe4ee', 60, `<path d="M176 242 L208 296 L224 242" fill="none" stroke="#f6b7c8" stroke-width="10" stroke-linejoin="round"/><path d="M178 242 L206 290" stroke="#ffffff" stroke-width="4"/><path d="M206 290 q-22 6 -26 44 M206 290 q14 12 12 46" fill="none" stroke="#f3e7c4" stroke-width="9" stroke-linecap="round"/><circle cx="206" cy="290" r="7" fill="#f3e7c4"/>`, '#f7f2df', ['#f6b7c8', '#f7e7a6', '#bfe4ee', '#f6b7c8', '#c8c7ea'].map((c, i) => `<rect x="-15" y="${i * 11 - 8}" width="30" height="11" fill="${c}"/>`).join('')),
-    top_suit: k => shirt('#2f3a5c', 60, `<path d="M180 242 L200 300 L220 242Z" fill="#fbfaf7"/><path d="M195 250 H205 L208 290 L200 300 L192 290Z" fill="#d8434a"/><path d="M180 242 L196 300 L170 270Z M220 242 L204 300 L230 270Z" fill="#263050"/><circle cx="200" cy="318" r="4" fill="#1d2540"/><circle cx="200" cy="334" r="4" fill="#1d2540"/>`, '#2f3a5c', '<rect x="-12" y="50" width="24" height="6" rx="3" fill="#fbfaf7"/>'),
+    top_fire: k => shirt('#2c3652', 68, `<g fill="#f3e06a"><rect x="138" y="290" width="124" height="9"/><rect x="138" y="326" width="124" height="9"/></g><g fill="#c9cfd8"><rect x="138" y="299" width="124" height="4"/><rect x="138" y="335" width="124" height="4"/></g><path d="M200 248 V346" stroke="#1f273d" stroke-width="3"/><path d="M184 242 Q200 252 216 242" fill="none" stroke="#1f273d" stroke-width="6"/>`, '#2c3652', '<rect x="-15" y="22" width="30" height="8" fill="#f3e06a"/><rect x="-15" y="40" width="30" height="8" fill="#f3e06a"/>'),
+    top_hanbok: k => shirt('#bfe4ee', 68, `<path d="M176 242 L208 296 L224 242" fill="none" stroke="#f6b7c8" stroke-width="10" stroke-linejoin="round"/><path d="M178 242 L206 290" stroke="#ffffff" stroke-width="4"/><path d="M206 290 q-22 6 -26 44 M206 290 q14 12 12 46" fill="none" stroke="#f3e7c4" stroke-width="9" stroke-linecap="round"/><circle cx="206" cy="290" r="7" fill="#f3e7c4"/>`, '#f7f2df', ['#f6b7c8', '#f7e7a6', '#bfe4ee', '#f6b7c8', '#c8c7ea'].map((c, i) => `<rect x="-15" y="${i * 11 - 8}" width="30" height="11" fill="${c}"/>`).join('')),
+    top_suit: k => shirt('#2f3a5c', 68, `<path d="M180 242 L200 300 L220 242Z" fill="#fbfaf7"/><path d="M195 250 H205 L208 290 L200 300 L192 290Z" fill="#d8434a"/><path d="M180 242 L196 300 L170 270Z M220 242 L204 300 L230 270Z" fill="#263050"/><circle cx="200" cy="318" r="4" fill="#1d2540"/><circle cx="200" cy="334" r="4" fill="#1d2540"/>`, '#2f3a5c', '<rect x="-12" y="52" width="24" height="6" rx="3" fill="#fbfaf7"/>'),
     top_dress: k => `<path d="M146 300 H254 L282 382 Q200 396 118 382Z" fill="${F('#f6bccb')}"/><path d="M128 366 Q200 380 272 366 L280 382 Q200 396 120 382Z" fill="#f2a9bc"/>` + shirt('#f6bccb', 24, `<path d="M178 242 Q190 262 200 250 Q210 262 222 242 Q200 236 178 242Z" fill="#ffffff"/><circle cx="200" cy="270" r="3.5" fill="#ffffff"/><circle cx="200" cy="288" r="3.5" fill="#ffffff"/>`, '#f6bccb', '<rect x="-15" y="8" width="30" height="5" rx="2" fill="#ffffff"/>')
   };
   const FULL = { top_dress: 376 };
@@ -181,18 +181,18 @@
     hat_crown: () => `<path d="M144 86 L134 32 L170 58 L200 18 L230 58 L266 32 L256 86Z" fill="${F('#efc94a')}"/><rect x="142" y="76" width="116" height="16" rx="7" fill="${F('#e2b93c')}"/><circle cx="200" cy="66" r="8" fill="#e0484a"/><circle cx="166" cy="72" r="6" fill="#5aa0e0"/><circle cx="234" cy="72" r="6" fill="#62c07a"/><circle cx="134" cy="32" r="6" fill="#efc94a"/><circle cx="200" cy="18" r="6" fill="#efc94a"/><circle cx="266" cy="32" r="6" fill="#efc94a"/>`
   };
   const FACE = {
-    face_star: star(146, 214, 10, '#efc94a') + star(254, 214, 10, '#efc94a') + star(268, 196, 5, '#efc94a'),
-    face_round: '<g fill="#ffffff" fill-opacity=".18" stroke="#8a5a3a" stroke-width="5"><circle cx="164" cy="192" r="23"/><circle cx="236" cy="192" r="23"/></g><path d="M187 190 Q200 182 213 190 M141 188 L118 182 M259 188 L282 182" fill="none" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/>',
-    face_sun: '<g fill="#25252b"><rect x="136" y="174" width="56" height="38" rx="14"/><rect x="208" y="174" width="56" height="38" rx="14"/></g><path d="M192 186 H208 M136 186 L116 180 M264 186 L284 180" stroke="#25252b" stroke-width="6" stroke-linecap="round"/><path d="M148 184 l14 -4 M220 184 l14 -4" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>',
-    face_heart: '<g fill="#f7a8c6" fill-opacity=".55" stroke="#ef6fa0" stroke-width="5" stroke-linejoin="round"><path d="M164 216 C132 196 138 168 156 170 C160 171 163 174 164 178 C165 174 168 171 172 170 C190 168 196 196 164 216Z"/><path d="M236 216 C204 196 210 168 228 170 C232 171 235 174 236 178 C237 174 240 171 244 170 C262 168 268 196 236 216Z"/></g><path d="M190 186 H210 M140 186 L118 180 M260 186 L282 180" stroke="#ef6fa0" stroke-width="5" stroke-linecap="round"/>'
+    face_star: star(132, 220, 10, '#efc94a') + star(268, 220, 10, '#efc94a') + star(280, 202, 5, '#efc94a'),
+    face_round: '<g fill="#ffffff" fill-opacity=".18" stroke="#8a5a3a" stroke-width="5"><circle cx="152" cy="196" r="26"/><circle cx="248" cy="196" r="26"/></g><path d="M178 194 Q200 184 222 194 M126 192 L106 186 M274 192 L294 186" fill="none" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/>',
+    face_sun: '<g fill="#25252b"><rect x="120" y="176" width="62" height="40" rx="15"/><rect x="218" y="176" width="62" height="40" rx="15"/></g><path d="M182 188 H218 M120 188 L104 182 M280 188 L296 182" stroke="#25252b" stroke-width="6" stroke-linecap="round"/><path d="M132 186 l14 -4 M230 186 l14 -4" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".6"/>',
+    face_heart: '<g fill="#f7a8c6" fill-opacity=".55" stroke="#ef6fa0" stroke-width="5" stroke-linejoin="round"><path d="M152 222 C118 200 124 170 143 172 C147 173 150 176 152 180 C154 176 157 173 161 172 C180 170 186 200 152 222Z"/><path d="M248 222 C214 200 220 170 239 172 C243 173 246 176 248 180 C250 176 253 173 257 172 C276 170 282 200 248 222Z"/></g><path d="M180 190 H220 M126 190 L106 184 M274 190 L294 184" stroke="#ef6fa0" stroke-width="5" stroke-linecap="round"/>'
   };
 
   /* 손에 드는 물건, 단짝: Gemini 그림이 있으면 그 그림 [x, y, 너비, 높이] */
-  const HAND_ART = { hand_pencil: [276, 214, 36, 100], hand_book: [268, 258, 74, 96], hand_flag: [266, 178, 112, 132], hand_ice: [262, 226, 58, 92], hand_ball: [282, 284, 78, 78], hand_balloon: [256, 136, 84, 148], hand_wand: [262, 198, 56, 112] };
+  const HAND_ART = { hand_pencil: [290, 223, 36, 100], hand_book: [282, 267, 74, 96], hand_flag: [280, 187, 112, 132], hand_ice: [276, 235, 58, 92], hand_ball: [296, 293, 78, 78], hand_balloon: [270, 145, 84, 148], hand_wand: [276, 207, 56, 112] };
   const PET_ART = { pet_chick: [8, 340, 98, 116], pet_snail: [0, 342, 126, 116], pet_puppy: [4, 340, 108, 118], pet_cat: [8, 338, 98, 120] };
   const OLDG = s => `<g stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
   const HAND = {
-    hand_pencil: '<g transform="translate(290 326) rotate(-20)"><rect x="-9" y="-96" width="18" height="84" fill="#f6c445"/><rect x="-9" y="-16" width="18" height="12" fill="#f5a3c4"/><path d="M-9 -96 L0 -118 L9 -96Z" fill="#f3d9b1"/></g>',
+    hand_pencil: '<g transform="translate(304 335) rotate(-20)"><rect x="-9" y="-96" width="18" height="84" fill="#f6c445"/><rect x="-9" y="-16" width="18" height="12" fill="#f5a3c4"/><path d="M-9 -96 L0 -118 L9 -96Z" fill="#f3d9b1"/></g>',
     hand_book: '<rect x="270" y="280" width="52" height="64" rx="5" fill="#4f9fe0"/><path d="M278 280 V344" stroke-width="3"/>',
     hand_flag: '<path d="M288 330 L296 170" stroke-width="7"/><path d="M296 172 Q330 160 366 176 L364 230 Q330 216 294 228Z" fill="#86a83f"/>',
     hand_ice: '<path d="M272 312 L288 360 L304 312Z" fill="#e3a65a"/><circle cx="288" cy="296" r="22" fill="#f5a3c4"/>',
@@ -206,6 +206,9 @@
     pet_puppy: '<g transform="translate(60 390)"><ellipse cx="0" cy="26" rx="40" ry="24" fill="#e7c08a"/><circle cx="0" cy="-12" r="30" fill="#e7c08a"/><ellipse cx="-28" cy="-12" rx="11" ry="22" fill="#a9733f"/><ellipse cx="28" cy="-12" rx="11" ry="22" fill="#a9733f"/></g>',
     pet_cat: '<g transform="translate(60 392)"><ellipse cx="0" cy="24" rx="36" ry="24" fill="#9aa3ad"/><circle cx="0" cy="-12" r="28" fill="#9aa3ad"/><path d="M-24 -26 L-26 -52 L-6 -38Z M24 -26 L26 -52 L6 -38Z" fill="#9aa3ad"/></g>'
   };
+  // Gemini 머리 그림(회색)을 머리색으로 칠해서 씌워요. [x, y, 너비, 높이]
+  const HAIR_ART = {"short": [69.1, 10.8, 260.3, 191.6], "bob": [60.9, 31.1, 278.5, 243.4], "long": [56.7, 27.2, 286.5, 318.4], "pony": [80.0, 8.2, 293.0, 251.8], "spiky": [59.1, -1.2, 279.0, 202.7], "hair_bun": [82.0, -16.3, 236.0, 268.1], "hair_pig": [63.2, 30.2, 273.5, 264.3], "hair_curly": [44.5, 15.1, 310.3, 253.6]};
+  const hairFilter = (id, c) => { const st = [dk(c, .62), dk(c, .28), c, lt(c, .38), lt(c, .72)].map(hx); return `<filter id="${id}" color-interpolation-filters="sRGB"><feComponentTransfer>${['R', 'G', 'B'].map((ch, i) => `<feFunc${ch} type="table" tableValues="${st.map(v => (v[i] / 255).toFixed(3)).join(' ')}"/>`).join('')}</feComponentTransfer></filter>`; };
   const artImg = (n, [x, y, w, h]) => `<image href="${G.IMG}/art/${n}.png" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
 
   const snowDots = (() => { let s = ''; for (let i = 0; i < 40; i++) s += `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 380}" r="${3 + (i % 3)}" fill="#fff"/>`; return s; })();
@@ -239,32 +242,41 @@
     if (L.pet && PET[L.pet] && G.hasArt(L.pet)) s += artImg(L.pet, PET_ART[L.pet]);
     else if (L.pet && PET[L.pet]) s += OLDG(PET[L.pet].replace('IMG', G.IMG));
     s += '<ellipse cx="200" cy="436" rx="70" ry="9" fill="#000" opacity=".08"/>';
-    if (hair.b) s += hair.b(k.hc);
+    const hairArt = G.hasArt('hair_' + (HAIRS[L.hair] ? L.hair : 'short'));
+    s += hairArt ? '<g transform="translate(200 440) scale(.88) translate(-200 -440)">' : '<g>';
+    if (hair.b && !hairArt) s += hair.b(k.hc);
     s += armSkin(k);
     if (full) s += legs(k, full - 10);
     else s += (BOT[L.bot] || BOT.bot_jeans)(k);
     s += (SHOE[L.shoe] || SHOE.shoe_sneaker)();
-    s += `<rect x="184" y="232" width="32" height="24" rx="8" fill="${dk(k.sk, .08)}"/>`;
+    s += `<rect x="185" y="214" width="30" height="42" rx="10" fill="${F(dk(k.sk, .04))}"/><ellipse cx="200" cy="226" rx="15" ry="7" fill="${dk(k.sk, .14)}" opacity=".55"/>`;
     s += TOP[top](k);
     if (L.bot === 'bot_overall' && !full) s += OVERALL;
-    // 얼굴
-    s += `<ellipse cx="108" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="292" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="110" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/><ellipse cx="290" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/>`;
-    s += `<ellipse cx="200" cy="172" rx="88" ry="82" fill="${F(k.sk)}"/>`;
-    s += `<g><ellipse cx="144" cy="214" rx="17" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="256" cy="214" rx="17" ry="10" fill="#f59f9a" opacity=".42"/>`
-      + `<path d="M152 168 Q164 160 176 165 M224 165 Q236 160 248 168" fill="none" stroke="${dk(k.hc, .05)}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`
-      + `<ellipse cx="164" cy="194" rx="11.5" ry="13" fill="#3a2419"/><ellipse cx="236" cy="194" rx="11.5" ry="13" fill="#3a2419"/><circle cx="160" cy="189" r="4" fill="#fff"/><circle cx="232" cy="189" r="4" fill="#fff"/><circle cx="168" cy="200" r="1.8" fill="#fff" opacity=".7"/><circle cx="240" cy="200" r="1.8" fill="#fff" opacity=".7"/>`
+    // 얼굴 (목이 보이도록 머리 전체를 조금 위로)
+    s += '<g transform="translate(0 -18)">';
+    s += hairArt ? `<ellipse cx="94" cy="200" rx="17" ry="25" fill="${F(k.sk)}"/><ellipse cx="306" cy="200" rx="17" ry="25" fill="${F(k.sk)}"/><ellipse cx="97" cy="200" rx="8" ry="13" fill="${dk(k.sk, .07)}"/><ellipse cx="303" cy="200" rx="8" ry="13" fill="${dk(k.sk, .07)}"/>` : `<ellipse cx="108" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="292" cy="196" rx="15" ry="19" fill="${F(k.sk)}"/><ellipse cx="110" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/><ellipse cx="290" cy="196" rx="7" ry="10" fill="${dk(k.sk, .07)}"/>`;
+    s += `<ellipse cx="200" cy="${hairArt ? 176 : 172}" rx="${hairArt ? 96 : 88}" ry="${hairArt ? 80 : 82}" fill="${F(k.sk)}"/>`;
+    s += `<g><ellipse cx="134" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="266" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/>`
+      + `<path d="M140 170 Q152 162 164 167 M236 167 Q248 162 260 170" fill="none" stroke="${dk(k.hc, .05)}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`
+      + `<ellipse cx="152" cy="196" rx="12.5" ry="14" fill="#3a2419"/><ellipse cx="248" cy="196" rx="12.5" ry="14" fill="#3a2419"/><circle cx="147.5" cy="190" r="4.5" fill="#fff"/><circle cx="243.5" cy="190" r="4.5" fill="#fff"/><circle cx="156.5" cy="203" r="2" fill="#fff" opacity=".7"/><circle cx="252.5" cy="203" r="2" fill="#fff" opacity=".7"/>`
       + `<ellipse cx="200" cy="210" rx="4.5" ry="3.5" fill="${dk(k.sk, .12)}"/><path d="M186 222 Q200 232 214 222" fill="none" stroke="#c9705e" stroke-width="3.8" stroke-linecap="round"/></g>`;
-    s += hair.f(k.hc, !!(L.hat && HAT[L.hat]));
+    if (hairArt) {
+      const hn = HAIRS[L.hair] ? L.hair : 'short', fid = PG.id + 'hf';
+      PG.d += hairFilter(fid, k.hc);
+      s += `<image href="${G.IMG}/art/hair_${hn}.png" x="${HAIR_ART[hn][0]}" y="${HAIR_ART[hn][1]}" width="${HAIR_ART[hn][2]}" height="${HAIR_ART[hn][3]}" filter="url(#${fid})" preserveAspectRatio="none"/>`;
+    } else s += hair.f(k.hc, !!(L.hat && HAT[L.hat]));
     if (L.face && FACE[L.face]) s += FACE[L.face];
-    if (L.hat && HAT[L.hat]) s += HAT[L.hat]();
+    if (L.hat && HAT[L.hat]) s += hairArt ? `<g transform="translate(200 150) scale(1.3) translate(-200 -150)">${HAT[L.hat]()}</g>` : HAT[L.hat]();
+    s += '</g>';
     if (L.hand && HAND[L.hand]) {
       s += G.hasArt(L.hand) ? artImg(L.hand, HAND_ART[L.hand]) : OLDG(HAND[L.hand]);
       s += `<ellipse cx="${HAND_R[0]}" cy="${HAND_R[1] + 2}" rx="12" ry="12" fill="${F(k.sk)}"/>`;
     }
+    s += '</g>';
     const defs = PG.d; PG = null;
     return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '0 0 400 460'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
   };
-  G.face = (look, cls = '') => G.person(look, { view: '88 40 224 224', nobg: true, cls: 'face ' + cls });
+  G.face = (look, cls = '') => G.person(look, { view: '80 36 240 240', nobg: true, cls: 'face ' + cls });
 
 
   /* ───── Gemini 그림 자리 ─────
