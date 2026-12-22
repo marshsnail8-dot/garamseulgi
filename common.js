@@ -54,6 +54,7 @@
 
   /* ───── 직업 아이콘 ───── */
   const IC = {
+    flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
     chart: '<path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-6"/><path d="M14 8h4v4"/>',
     cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
     star: '<path d="M12 3l2.7 5.6 6.1.8-4.4 4.2 1.1 6L12 16.7 6.5 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
@@ -679,4 +680,85 @@
 
   /* 다슬기 로고 */
   G.logo = (cls = '') => `<img class="logo ${cls}" src="${G.IMG}/logo.png" alt="가람슬기 다슬기 로고" width="224" height="240">`;
+
+  /* ───── 학급회의 화면 (학생 사이트와 관리실 큰 화면이 같이 써요) ───── */
+  G.MT = (() => {
+  const { esc, icon, face } = G;
+  const ball = (n, hit) => `<span class="ball ${hit ? 'hit' : ''}">${n}</span>`;
+const MEET_ST = [['oath', '국민의례', 'flag'], ['anthem', '애국가 제창', 'music'], ['review', '이번 달 돌아보기', 'search'], ['think', '다음 달 생활목표 생각하기', 'talk'], ['decide', '다음 달 생활목표 정하기', 'star'],
+  ['method', '생활목표 실천 방법', 'pencil'], ['agenda', '학급 토의 사항', 'talk'], ['dept', '학급 부서 전달사항', 'book'], ['lotto', '복권 추첨', 'ticket'], ['teacher', '선생님의 한마디', 'heart']];
+const MEET_TXT = {
+  oath: '나는 자랑스러운 태극기 앞에\n자유롭고 정의로운 대한민국의\n무궁한 영광을 위하여\n충성을 다할 것을 굳게 다짐합니다.',
+  anthem: '동해물과 백두산이 마르고 닳도록\n하느님이 보우하사 우리나라 만세\n무궁화 삼천리 화려 강산\n대한 사람 대한으로 길이 보전하세',
+  review: ['이번 달 생활목표 잘 지켜진 점 발표하기', '생활목표 잘 안 지켜진 점 발표하기', '어떻게 했다면 더 잘 지켜졌을까요?'],
+  think: ['이번 달을 되돌아보며 필요한 목표를 생각해요.', '우리 학급에는 어떤 목표가 필요할까요?', '다양한 의견을 손 들고 자유롭게 발표해요.'],
+  decide: ['다음 달 우리 학급의 생활목표를 발표해 봅시다.', '친구들의 의견을 살펴본 뒤 다수결로 다음 달 생활목표를 정해요.'],
+  method: ['다음 달 생활목표를 실천하기 위한 구체적인 방법을 정해 봅시다.', '어떻게 해야 우리가 잘 지킬 수 있을까요?'],
+  agenda: ['학급에 필요한 규칙이 있다면 다 같이 토의해요.', '학급 규칙에 건의할 사항을 자유롭게 발표해요.', '친구들과 같이 해결해야 할 일이 있다면 공유해요.'],
+  dept: ['각 부서의 장은 나와 이번 달 부서의 목표를 전달해요.']
+};
+const KIND_T = { good: '잘 지켜진 점', bad: '잘 안 지켜진 점', better: '더 잘 지키려면', goal: '목표 의견', method: '실천 방법', agenda: '토의할 일', talk: '전달·의견' };
+const checks = L => `<ul class="checks">${L.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
+const noteCard = (q, extra = '') => `<div class="note ${q.st === '채택' ? 'ok' : ''}">${q.st === '채택' ? '<span class="pill good">채택</span> ' : ''}${esc(q.text)}<div class="who">${esc(q.name)}${q.mine ? ` · <button class="linkbtn" data-act="mDel" data-v="${q.id}">지우기</button>` : ''}</div>${extra}</div>`;
+const postBox = (mid, kind, ph, n) => `<div class="row" style="margin:8px 0 10px"><input id="mp_${kind}" maxlength="80" placeholder="${esc(ph)}" aria-label="${esc(KIND_T[kind])}" style="flex:1 1 220px"><button class="sm" data-act="mPost" data-v="${kind}" data-mid="${mid}">붙이기</button></div>${n >= 3 ? '<p class="small mute" style="margin:-4px 0 8px">여기에는 3개까지 붙일 수 있어요.</p>' : ''}`;
+function stepper(stage) {
+  const i = MEET_ST.findIndex(x => x[0] === stage);
+  return `<div class="stepper" aria-label="회의 순서">${MEET_ST.map(([k, n], j) => `<span class="${j === i ? 'on' : j < i ? 'done' : ''}" ${j === i ? 'aria-current="step"' : ''}>${j + 1}. ${esc(n)}</span>`).join('')}</div>`;
+}
+function stageBody(m, M, who) {
+  // who: 'student' | 'screen' (선생님 큰 화면에서도 같은 모양을 써요)
+  const st = m.stage, P = m.posts.filter(q => q.stage === st && q.st !== '숨김'), T = m.tally || {}, my = m.my || {}, S_ = who === 'student';
+  const mineN = k => P.filter(q => q.kind === k && q.mine).length;
+  const col = (k, ph) => `<div class="card"><h4 style="margin:0">${esc(KIND_T[k])}</h4>${S_ ? postBox(m.id, k, ph, mineN(k)) : ''}<div class="notes">${P.filter(q => q.kind === k).map(q => noteCard(q)).join('') || '<p class="mute small">아직 없어요.</p>'}</div></div>`;
+  if (st === 'oath' || st === 'anthem') return `<div class="card big-text"><p class="oath">${esc(MEET_TXT[st]).replace(/\n/g, '<br>')}</p>${st === 'oath' ? '<p class="mute" style="text-align:center;margin:0">태극기를 바라보며 오른손을 왼쪽 가슴에 얹어요.</p>' : '<p class="mute" style="text-align:center;margin:0">모두 일어나 1절을 불러요.</p>'}</div>`;
+  if (st === 'review') {
+    const o = T.ox?.O || 0, x = T.ox?.X || 0;
+    return `<div class="card"><p class="jua" style="font-size:24px;text-align:center;margin:0 0 4px">우리가 우리의 목표를 잘 지켰나요?</p>
+      <p style="text-align:center;margin:0 0 14px">이번 달 생활목표: <b>${esc(m.res?.before || M.goalNow || '')}</b></p>
+      <div class="ox">${S_ ? `<button class="o" data-act="mVote" data-tg="ox" data-v="O" data-mid="${m.id}" aria-pressed="${my.ox === 'O'}" aria-label="잘 지켰어요">O</button><button class="x" data-act="mVote" data-tg="ox" data-v="X" data-mid="${m.id}" aria-pressed="${my.ox === 'X'}" aria-label="잘 못 지켰어요">X</button>` : `<div class="o">O</div><div class="x">X</div>`}</div>
+      <p style="text-align:center;font-size:20px;margin:12px 0 0"><b class="plus">O ${o}명</b> · <b class="minus">X ${x}명</b></p></div>
+      ${checks(MEET_TXT.review)}<div class="grid3">${col('good', '예: 고운 말을 많이 썼어요')}${col('bad', '예: 복도에서 뛰는 친구가 있었어요')}${col('better', '예: 서로 알려 주면 좋겠어요')}</div>`;
+  }
+  if (st === 'think') return `${checks(MEET_TXT.think)}${col('goal', '예: 친구에게 먼저 인사하기')}`;
+  if (st === 'decide') {
+    const ideas = m.posts.filter(q => q.stage === 'think' && q.st !== '숨김'), tot = Math.max(1, ...ideas.map(q => T.goal?.[q.id] || 0));
+    return `${checks(MEET_TXT.decide)}${m.res?.goal ? `<div class="card good" style="margin-bottom:12px"><p class="jua" style="font-size:24px;margin:0">다음 달 생활목표: ${esc(m.res.goal)}</p></div>` : ''}
+      <div class="card"><h4 style="margin:0 0 10px">${S_ ? '마음에 드는 목표 하나를 골라요' : '투표 결과'}</h4><div class="votes">${ideas.map(q => { const n = T.goal?.[q.id] || 0; return S_
+        ? `<button class="vote" data-act="mVote" data-tg="goal" data-v="${q.id}" data-mid="${m.id}" aria-pressed="${my.goal === q.id}"><i style="width:${n / tot * 100}%"></i><span>${esc(q.text)}</span><b>${n}표</b></button>`
+        : `<div class="vote"><i style="width:${n / tot * 100}%"></i><span>${esc(q.text)}</span><b>${n}표</b></div>`; }).join('') || '<p class="mute">앞 순서에서 나온 목표 의견이 없어요.</p>'}</div></div>`;
+  }
+  if (st === 'method') return `${checks(MEET_TXT.method)}${m.res?.goal ? `<p class="jua" style="font-size:22px">다음 달 생활목표: ${esc(m.res.goal)}</p>` : ''}${col('method', '예: 고운 말을 쓴 친구를 칭찬해요')}`;
+  if (st === 'agenda') return `${checks(MEET_TXT.agenda)}<div class="card"><h4 style="margin:0">토의할 일</h4>${S_ ? postBox(m.id, 'agenda', '예: 금요일마다 자리를 바꿔요', mineN('agenda')) : ''}
+    <div class="notes">${P.map(q => { const t = T[q.id] || {}; return noteCard(q, `<div class="row" style="margin-top:8px">${S_
+      ? `<button class="sm ${my[q.id] === '찬' ? '' : 'ghost'}" data-act="mVote" data-tg="${q.id}" data-v="찬" data-mid="${m.id}" aria-pressed="${my[q.id] === '찬'}">찬성 ${t['찬'] || 0}</button><button class="sm ${my[q.id] === '반' ? 'coral' : 'ghost'}" data-act="mVote" data-tg="${q.id}" data-v="반" data-mid="${m.id}" aria-pressed="${my[q.id] === '반'}">반대 ${t['반'] || 0}</button>`
+      : `<span class="pill good">찬성 ${t['찬'] || 0}</span><span class="pill bad">반대 ${t['반'] || 0}</span>`}</div>`); }).join('') || '<p class="mute small">아직 없어요.</p>'}</div></div>`;
+  if (st === 'dept') return `${checks(MEET_TXT.dept)}<div class="grid">${M.depts.map(d => deptCard(d)).join('')}</div>`;
+  if (st === 'lotto') { const L = M.lotto.last; return `<div class="card" style="text-align:center"><p class="jua" style="font-size:26px;margin:0">이번 달 행운의 번호는?!</p>
+    ${L ? `<p style="margin:10px 0 4px">제${L.round}회 당첨 번호</p><p class="balls" style="justify-content:center">${L.nums.map(n => ball(n, true)).join('')}</p><p class="mute">당첨된 친구 ${L.wins.length}명${L.wins.length && L.wins.length < 8 ? ` · ${L.wins.map(w => esc(w.name)).join(', ')}` : ''}</p>` : '<p class="mute">선생님이 관리실에서 추첨해요.</p>'}
+    <p class="small mute" style="margin:6px 0 0">지금 제${M.lotto.round}회 로또를 팔고 있어요.</p></div>`; }
+  if (st === 'teacher') return `<div class="chalk">${esc(m.say || '선생님이 한마디를 준비하고 있어요…')}</div>`;
+  return '';
+}
+function deptCard(d, full, o = {}) {
+  return `<article class="card dcard"><div class="head"><div class="badge">${icon(d.icon)}</div><div><h3 style="margin:0">${esc(d.name)}</h3><span class="small mute">부서장 ${esc(d.headName || '아직 없어요')}</span></div></div>
+    <p style="margin:8px 0 4px"><b>이번 달 목표</b> ${esc(d.goal || '부서 회의에서 정해요')}</p>${d.note ? `<p style="margin:0" class="small"><b>전달</b> ${esc(d.note)}</p>` : ''}
+    ${full ? `<div class="people" style="margin-top:8px">${d.members.map(x => `<span class="chip">${o.look ? face(o.look(x.sid)) : ''}${esc(x.name)} · ${esc(o.job ? o.job(x.j) : '')}${x.sid === d.head ? ' <b>(부서장)</b>' : ''}</span>`).join('') || '<span class="mute small">이번 달 부서원이 아직 없어요.</span>'}</div>` : ''}</article>`;
+}
+function minutesHtml(x) {
+  const r = x.res || {};
+  if (x.kind === '부서') return `<p><b>부서 목표</b> ${esc(r.goal || '-')}</p>${r.note ? `<p><b>전달</b> ${esc(r.note)}</p>` : ''}
+    ${(r.ideas || []).length ? `<p class="small"><b>목표 의견</b> ${r.ideas.map(i => `${esc(i.text)} (${i.n})`).join(' · ')}</p>` : ''}${(r.talk || []).length ? `<p class="small"><b>부서 의견</b> ${r.talk.map(i => esc(i.text)).join(' · ')}</p>` : ''}<p class="small mute">정리: ${esc(r.by || '')}</p>`;
+  const rv = r.review || {}, li = L => L && L.length ? `<ul>${L.map(t => `<li>${esc(typeof t === 'string' ? t : t.text)}</li>`).join('')}</ul>` : '<p class="mute small">없음</p>';
+  return `<div class="mins"><h4>이번 달 돌아보기</h4><p>생활목표 「${esc(r.before || '')}」를 잘 지켰나요? <b class="plus">O ${rv.O || 0}명</b> · <b class="minus">X ${rv.X || 0}명</b></p>
+    <div class="grid3"><div><b>잘 지켜진 점</b>${li(rv.good)}</div><div><b>잘 안 지켜진 점</b>${li(rv.bad)}</div><div><b>더 잘 지키려면</b>${li(rv.better)}</div></div>
+    <h4>다음 달 생활목표</h4><p class="jua" style="font-size:20px;margin:4px 0">${esc(r.goal || '정하지 않았어요')}</p>${(r.ideas || []).length ? `<p class="small">나온 의견: ${r.ideas.map(i => `${esc(i.text)} (${i.n}표)`).join(' · ')}</p>` : ''}
+    <h4>실천 방법</h4>${li(r.methods)}
+    <h4>학급 토의 사항</h4>${(r.agenda || []).length ? `<ul>${r.agenda.map(a => `<li>${esc(a.text)} — 찬성 ${a.y} · 반대 ${a.n}${a.ok ? ' <span class="pill good">채택</span>' : ''}</li>`).join('')}</ul>` : '<p class="mute small">없음</p>'}
+    <h4>부서 전달사항</h4><ul>${(r.depts || []).map(d => `<li><b>${esc(d.name)}</b>${d.head ? ` (${esc(d.head)})` : ''}: ${esc(d.goal || '-')}${d.note ? ` / ${esc(d.note)}` : ''}</li>`).join('')}</ul>
+    ${(r.lotto || []).length ? `<h4>복권 추첨</h4><p>${r.lotto.map(l => `제${l.round}회 ${l.nums.join(', ')} (당첨 ${l.wins}명)`).join(' · ')}</p>` : ''}
+    ${r.say ? `<h4>선생님의 한마디</h4><p>${esc(r.say)}</p>` : ''}<p class="small mute">참여한 친구 ${r.people || 0}명</p></div>`;
+}
+
+  return { MEET_ST, MEET_TXT, KIND_T, checks, noteCard, postBox, stepper, stageBody, deptCard, minutesHtml };
+  })();
 })();

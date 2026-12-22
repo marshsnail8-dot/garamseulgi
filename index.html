@@ -222,7 +222,7 @@ const S = {
   cat: 'top', tryId: null, draft: null, wardCat: 'top', homeCat: 'furn', homeTry: null, houseTab: 'room',
   hallTab: 'jobs', playTab: 'stamp', topics: [], counselSent: false, busy: false, pending: false,
   pos: G.store.get('garam_pos') || { x: 600, y: 470 }, edit: null, sel: null, visit: null, visitData: null, fish: 'idle', lastGot: null,
-  econ: null, lotTab: 'scratch', pick: [], lotDraft: null, cafeTab: 'book', cafeDay: 0
+  econ: null, lotTab: 'scratch', pick: [], lotDraft: null, cafeTab: 'book', cafeDay: 0, meet: null, minOpen: null
 };
 
 const NEED_LOGIN = ['map', 'house', 'visit', 'shop', 'furniture', 'store', 'bank', 'board', 'play', 'check', 'counsel', 'radio', 'lotto', 'stock', 'cafe'];
@@ -543,8 +543,10 @@ function bankView() {
 const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 생활', '제5장 자치'];
 function hallView() {
   const c = data().cfg || {};
-  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
-  return `<section class="band"><div class="wrap">${head('hall', `${esc(c['마을이름'] || '가람슬기')} 마을 관청`, `대통령 ${esc(c['교사이름'] || '따슈리쌤')}, 국무총리 가람슬기 리더가 일하는 곳이에요.`)}${tabs}${S.hallTab === 'law' ? lawBody() : jobsBody()}</div></section>`;
+  const live = S.meet?.cls ? ' <span class="pill sun">진행 중</span>' : '';
+  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전'], ['meet', '학급회의' + live], ['dept', '부서 회의'], ['minutes', '회의록']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
+  const body = { law: lawBody, meet: meetBody, dept: deptBody, minutes: minutesBody }[S.hallTab] || jobsBody;
+  return `<section class="band"><div class="wrap">${head('hall', `${esc(c['마을이름'] || '가람슬기')} 마을 관청`, `대통령 ${esc(c['교사이름'] || '따슈리쌤')}, 국무총리 가람슬기 리더가 일하는 곳이에요.`)}${tabs}${body()}</div></section>`;
 }
 function jobsBody() {
   const J = (data().jobs || []).filter(j => j.use), C = cls();
@@ -563,6 +565,55 @@ function lawBody() {
   return `<div style="max-width:900px"><p class="mute">새 법은 「나의 법률 제안서」로 학급회의에 제안할 수 있어요.</p>
     ${chs.map(ch => `<h3 style="margin-top:24px;color:var(--moss)">${esc(CH[ch] || `제${ch}장`)}</h3>
       ${L.filter(l => l.ch === ch).map(l => `<div class="law"><span class="no">제${++n}조</span><div><h4>${esc(l.title)}${l.amt !== '' && l.amt !== 0 ? ` <span class="pill ${l.amt < 0 ? 'bad' : 'good'}">${l.amt < 0 ? '벌금' : '상금'} 꿈 ${Math.abs(l.amt)}개</span>` : ''}</h4><p>${esc(l.body)}</p></div></div>`).join('')}`).join('')}</div>`;
+}
+
+/* ───── 학급회의 · 부서 회의 · 회의록 (그리는 함수는 common.js의 G.MT) ───── */
+const { MEET_ST, KIND_T, stepper, stageBody, minutesHtml } = G.MT;
+const deptCard = (d, full) => G.MT.deptCard(d, full, { look: id => cls()[id]?.look, job: id => jobsBy()[id]?.name || '' });
+async function loadMeet(quiet) {
+  if (!S.creds) return;
+  try { const r = await call('meet', S.creds); S.meet = r.meet; if (S.route === 'hall') render(); else renderTop(); }
+  catch (e) { if (!quiet) toast(e.message, true); }
+}
+const meetUpd = r => { if (r.meet) S.meet = r.meet; };
+function needLoginBody() { return `<div class="card" style="max-width:560px"><p style="margin:0">회의는 로그인한 뒤에 참여할 수 있어요.</p><a class="btn" href="#map" style="margin-top:12px">로그인하러 가기</a></div>`; }
+function meetBody() {
+  if (!S.st) return needLoginBody();
+  const M = S.meet; if (!M) return '<p class="mute">불러오는 중이에요…</p>';
+  const m = M.cls;
+  if (!m) return `<div class="card" style="max-width:720px"><h3 style="margin-top:0">지금은 학급회의 시간이 아니에요</h3><p>이번 달 생활목표: <b>${esc(M.goalNow || '')}</b></p>
+    <p class="mute" style="margin:0">선생님이 학급회의를 시작하면 여기에서 투표하고 의견을 붙일 수 있어요. 지난 회의는 「회의록」에서 볼 수 있어요.</p></div>`;
+  const cur = MEET_ST.find(x => x[0] === m.stage) || MEET_ST[0];
+  return `<div class="card meethead"><div class="row"><h3 style="margin:0;margin-right:auto">${esc(m.title)}</h3><span class="pill sun">진행 중</span><button class="ghost sm" data-act="mRefresh">새로고침</button></div>${stepper(m.stage)}
+    <h2 class="stageh">${icon(cur[2])} ${esc(cur[1])}</h2></div><div class="stagebody">${stageBody(m, M, 'student')}</div>`;
+}
+function deptBody() {
+  if (!S.st) return needLoginBody();
+  const M = S.meet; if (!M) return '<p class="mute">불러오는 중이에요…</p>';
+  const mine = M.depts.filter(d => M.mine.includes(d.id)), others = M.depts.filter(d => !M.mine.includes(d.id));
+  const one = d => {
+    const dm = M.dmeet[d.id], head = M.heads.includes(d.id);
+    let body = '';
+    if (dm) {
+      const P = dm.posts, T = dm.tally || {}, my = dm.my || {};
+      const col = (k, ph) => `<div class="card"><h4 style="margin:0">${k === 'goal' ? '이번 달 부서 목표 의견' : '학급회의에서 전할 말 · 부서 의견'}</h4>
+        <div class="row" style="margin:8px 0 10px"><input id="dp_${d.id}_${k}" maxlength="80" placeholder="${esc(ph)}" style="flex:1 1 200px" aria-label="${esc(KIND_T[k])}"><button class="sm" data-act="dPost" data-v="${k}" data-did="${d.id}" data-mid="${dm.id}">붙이기</button></div>
+        <div class="notes">${P.filter(q => q.kind === k).map(q => { const n = T[q.id]?.['1'] || 0; return `<div class="note ${q.st === '숨김' ? 'hide' : ''}">${esc(q.text)}<div class="who">${esc(q.name)}${q.mine ? ` · <button class="linkbtn" data-act="mDel" data-v="${q.id}">지우기</button>` : ''}</div>
+          <div class="row" style="margin-top:6px"><button class="sm ${my[q.id] ? '' : 'ghost'}" data-act="dLike" data-v="${q.id}" data-mid="${dm.id}" aria-pressed="${!!my[q.id]}">${icon('heart')} ${n}</button>${head ? `<button class="sm ghost" data-act="dHide" data-v="${q.id}">${q.st === '숨김' ? '보이기' : '숨기기'}</button>` : ''}</div></div>`; }).join('') || '<p class="mute small">아직 없어요.</p>'}</div></div>`;
+      body = `<div class="row" style="margin:12px 0"><span class="pill sun">부서 회의 중</span><span class="small mute">좋은 의견에 ${icon('heart')}를 눌러요. 부서장이 회의를 마치면 목표와 전달할 말이 정해져요.</span>${head ? `<button class="coral sm" data-act="dClose" data-v="${d.id}" data-mid="${dm.id}" style="margin-left:auto">회의 마치기</button>` : ''}</div>
+        <div class="grid2">${col('goal', '예: 쉬는 시간에 교실 정리하기')}${col('talk', '예: 금요일마다 분리수거 확인해요')}</div>`;
+    } else body = head ? `<div class="row" style="margin-top:12px"><button data-act="dOpen" data-v="${d.id}">부서 회의 열기</button><span class="small mute">부서장은 부서 회의를 열고 마칠 수 있어요.</span></div>` : '<p class="small mute" style="margin:10px 0 0">부서장이 부서 회의를 열면 여기에서 의견을 붙일 수 있어요.</p>';
+    return `<div style="margin-bottom:22px">${deptCard(d, true)}${body}</div>`;
+  };
+  return `${mine.length ? mine.map(one).join('') : `<div class="card"><p style="margin:0">이번 달 내 직업은 아직 어느 부서에도 들어 있지 않아요. 선생님께 여쭤봐요.</p></div>`}
+    ${others.length ? `<h3 style="margin-top:28px">다른 부서</h3><div class="grid">${others.map(d => deptCard(d)).join('')}</div>` : ''}`;
+}
+function minutesBody() {
+  if (!S.st) return needLoginBody();
+  const M = S.meet; if (!M) return '<p class="mute">불러오는 중이에요…</p>';
+  const L = M.minutes || [], dn = id => M.depts.find(d => d.id === id)?.name || '';
+  return L.length ? `<div style="max-width:900px">${L.map(x => `<details class="card mincard" ${S.minOpen === x.id ? 'open' : ''}><summary data-act="minOpen" data-v="${x.id}"><span class="pill ${x.kind === '학급' ? 'sun' : ''}">${x.kind === '학급' ? '학급회의' : esc(dn(x.did) || '부서')}</span> <b>${esc(x.title)}</b> <span class="small mute">${esc(x.d)}</span></summary>${minutesHtml(x)}</details>`).join('')}</div>`
+    : '<div class="card"><p class="mute" style="margin:0">아직 남은 회의록이 없어요.</p></div>';
 }
 
 /* ───── 게시판 ───── */
@@ -979,7 +1030,33 @@ document.addEventListener('click', e => {
     case 'try': S.tryId = S.tryId === v ? null : v; render(); break;
     case 'homeCat': S.homeCat = v; S.homeTry = null; render(); break;
     case 'homeTry': S.homeTry = S.homeTry === v ? null : v; render(); break;
-    case 'hallTab': S.hallTab = v; render(); break;
+    case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); break;
+    case 'mRefresh': act(b, () => loadMeet()); break;
+    case 'minOpen': S.minOpen = S.minOpen === v ? null : v; break;
+    case 'mPost': case 'dPost': {
+      const inp = document.getElementById(a === 'mPost' ? 'mp_' + v : `dp_${b.dataset.did}_${v}`), text = inp?.value.trim();
+      if (!text) { toast('내용을 적어 주세요.', true); break; }
+      act(b, async () => { const r = await call('meetPost', { ...S.creds, mid: b.dataset.mid, kind: v, text }); meetUpd(r); S.force = true; render(); toast('붙였어요!'); });
+      break;
+    }
+    case 'mDel': G.confirm('지울까요?', '내가 붙인 글을 지워요.', '지울게요').then(ok => ok && act(b, async () => { const r = await call('meetDelPost', { ...S.creds, id: v }); meetUpd(r); S.force = true; render(); })); break;
+    case 'mVote': act(b, async () => { const r = await call('meetVote', { ...S.creds, mid: b.dataset.mid, tg: b.dataset.tg, v }); meetUpd(r); render(); }); break;
+    case 'dLike': act(b, async () => { const r = await call('meetVote', { ...S.creds, mid: b.dataset.mid, tg: v, v: '1' }); meetUpd(r); render(); }); break;
+    case 'dHide': act(b, async () => { const r = await call('deptHide', { ...S.creds, id: v }); meetUpd(r); render(); }); break;
+    case 'dOpen': G.confirm('부서 회의를 열까요?', '우리 부서 친구들이 의견을 붙일 수 있어요.', '열게요').then(ok => ok && act(b, async () => { const r = await call('deptOpen', { ...S.creds, did: v }); meetUpd(r); render(); toast('부서 회의를 열었어요!'); })); break;
+    case 'dClose': {
+      const dm = S.meet.dmeet[v], d = S.meet.depts.find(x => x.id === v), T_ = dm.tally || {};
+      const ideas = dm.posts.filter(q => q.kind === 'goal' && q.st !== '숨김').sort((x, y) => (T_[y.id]?.['1'] || 0) - (T_[x.id]?.['1'] || 0));
+      const talk = dm.posts.filter(q => q.kind === 'talk' && q.st !== '숨김').sort((x, y) => (T_[y.id]?.['1'] || 0) - (T_[x.id]?.['1'] || 0));
+      modal(`<h3>${esc(d.name)} 회의 마치기</h3><p class="mute">정한 목표와 전할 말은 학급회의 「부서 전달사항」에 나와요.</p>
+        <label for="dcGoal">이번 달 부서 목표</label><input id="dcGoal" maxlength="80" value="${esc(ideas[0]?.text || d.goal || '')}">
+        ${ideas.length > 1 ? `<div class="row" style="margin:6px 0">${ideas.slice(0, 5).map(q => `<button class="ghost sm" type="button" data-fill="dcGoal" data-text="${esc(q.text)}">${esc(q.text)} (${T_[q.id]?.['1'] || 0})</button>`).join('')}</div>` : ''}
+        <label for="dcNote">학급회의에서 전할 말</label><textarea id="dcNote" maxlength="200" rows="3">${esc(talk.slice(0, 2).map(q => q.text).join(' / ') || d.note || '')}</textarea>
+        <div class="row end"><button class="ghost" data-close>그만두기</button><button class="coral" id="dcGo">회의 마치기</button></div>`);
+      document.querySelectorAll('[data-fill]').forEach(x => x.onclick = () => { document.getElementById(x.dataset.fill).value = x.dataset.text; });
+      $('#dcGo').onclick = () => act($('#dcGo'), async () => { const r = await call('deptClose', { ...S.creds, mid: dm.id, goal: $('#dcGoal').value, note: $('#dcNote').value }); meetUpd(r); closeModal(); render(); toast('부서 회의를 마쳤어요. 회의록에 남았어요!'); });
+      break;
+    }
     case 'houseTab': S.houseTab = v; S.edit = null; S.sel = null; render(); break;
     case 'playTab': clearTimeout(fishT); S.fish = 'idle'; S.playTab = v; S.lastGot = null; render(); break;
     case 'wardCat': S.wardCat = v; render(); break;
@@ -1134,12 +1211,19 @@ function route() {
   const h = location.hash.replace('#', '');
   const prev = S.route;
   S.route = [...TABS.map(t => t[0]), 'visit'].includes(h) ? h : 'map';
-  if (h === 'home' || h === 'jobs' || h === 'law') { S.route = 'hall'; S.hallTab = h === 'law' ? 'law' : 'jobs'; if (h === 'home') S.route = 'map'; }
+  if (h === 'home' || h === 'jobs' || h === 'law' || h === 'meet') { S.route = 'hall'; S.hallTab = h === 'law' ? 'law' : h === 'meet' ? 'meet' : 'jobs'; if (h === 'home') S.route = 'map'; }
   if (prev !== S.route) { S.edit = null; S.sel = null; clearTimeout(fishT); S.fish = 'idle'; if (S.route !== 'play') S.lastGot = null; }
   if (S.route === 'visit' && !S.visit) S.route = 'house';
   S.force = true; render(); window.scrollTo(0, 0);
   if (ECON.includes(S.route) && S.creds) loadEcon(!!S.econ);
+  if (S.route === 'hall' && S.creds && ['meet', 'dept', 'minutes'].includes(S.hallTab)) loadMeet(true);
 }
+// 회의 중에는 8초마다 새 의견과 표를 불러와요
+setInterval(() => {
+  if (!S.creds || S.busy || document.visibilityState !== 'visible' || S.route !== 'hall' || !['meet', 'dept'].includes(S.hallTab)) return;
+  if (S.hallTab === 'meet' && S.meet && !S.meet.cls && Date.now() % 24000 > 8000) return;   // 회의가 없을 때는 가끔만
+  loadMeet(true);
+}, 8000);
 window.addEventListener('hashchange', route);
 setInterval(() => { if (S.creds && document.visibilityState === 'visible' && !S.busy) loadState(true); }, 90000);
 document.addEventListener('visibilitychange', () => { if (S.creds && document.visibilityState === 'visible') loadState(true); });

@@ -90,8 +90,8 @@ svg.face{border-radius:50%}
 /* 직업 카드 */
 .job{display:flex;flex-direction:column;gap:8px}
 .job .head{display:flex;align-items:center;gap:12px}
-.job .badge{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--moss);display:grid;place-items:center;flex:none}
-.job .badge .ic{width:30px;height:30px}
+.job .badge,.dcard .badge{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--moss);display:grid;place-items:center;flex:none}
+.job .badge .ic,.dcard .badge .ic{width:30px;height:30px}
 .job ul{margin:4px 0 0;padding-left:20px}
 .job li{margin:2px 0}
 .people{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
@@ -114,3 +114,42 @@ footer{padding:30px 16px 40px;text-align:center;color:var(--mute);font-size:14px
 
 .badge .artimg,.iconpick .artimg{width:100%;height:100%;max-height:56px;object-fit:contain;display:block}
 th{white-space:nowrap}
+
+/* ───── 학급회의 · 부서 회의 ───── */
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
+.stepper span{font-size:14px;padding:4px 10px;border-radius:20px;background:var(--soft);color:var(--mute)}
+.stepper span.done{color:var(--ink)}
+.stepper span.on{background:var(--btn);color:var(--btnink);font-weight:700}
+.stageh{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:clamp(24px,3.4vw,34px)}
+.stageh .ic{width:1.1em;height:1.1em}
+.stagebody{margin-top:16px;display:grid;gap:14px}
+.oath{font-family:Jua,sans-serif;font-size:clamp(22px,3.2vw,34px);line-height:1.8;text-align:center;margin:10px 0 14px}
+ul.checks{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.checks li{font-size:19px;padding-left:34px;position:relative}
+ul.checks li::before{content:"✔";position:absolute;left:4px;top:-2px;color:var(--coral);font-size:22px}
+.ox{display:flex;gap:clamp(20px,6vw,70px);justify-content:center}
+.ox>*{width:clamp(110px,16vw,170px);height:clamp(110px,16vw,170px);border-radius:50%;font:700 clamp(54px,8vw,86px)/1 Jua,sans-serif;background:#fff;border:12px solid #3f6fd6;color:#3f6fd6;display:grid;place-items:center;padding:0}
+.ox>.x{border-color:#e0574b;color:#e0574b}
+.ox>button[aria-pressed=true].o{background:#3f6fd6;color:#fff}
+.ox>button[aria-pressed=true].x{background:#e0574b;color:#fff}
+b.plus{color:var(--good)} b.minus{color:var(--bad)}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.grid3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.notes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.note{background:light-dark(#fff4c2,#4a4219);border-radius:12px;padding:10px 12px;box-shadow:0 2px 0 rgba(0,0,0,.08);font-size:17px;overflow-wrap:anywhere}
+.note .who{font-size:13px;color:var(--mute);margin-top:4px}
+.note.ok{background:light-dark(#dcf1d3,#23401f);outline:2px solid var(--good)}
+.note.hide{opacity:.45}
+.linkbtn{background:none;border:0;padding:0;min-height:0;font-size:13px;color:var(--coral);text-decoration:underline;cursor:pointer}
+.votes{display:grid;gap:8px}
+.vote{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px 16px;font-size:19px;min-height:52px}
+.vote i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--btn) 45%,transparent);transition:width .4s}
+.vote span,.vote b{position:relative}
+.vote[aria-pressed=true]{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral) inset}
+.chalk{background:#1f5c4b;color:#f6f2e4;border:14px solid #b98756;border-radius:14px;padding:28px 32px;font:clamp(22px,2.8vw,32px)/1.6 Jua,sans-serif;min-height:180px;white-space:pre-wrap}
+.dcard .head{display:flex;gap:12px;align-items:center}
+.mincard summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mincard summary::-webkit-details-marker{display:none}
+.mins h4{margin:16px 0 4px;color:var(--moss)}
+.mins ul{margin:4px 0;padding-left:22px}
+.mincard{margin-bottom:12px}
