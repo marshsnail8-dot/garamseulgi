@@ -470,11 +470,21 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
     if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
     const person = (lk, o) => {
-      const st = o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
-      const t = lookTex(lk, o.dir || 'front', st, o === P);
+      const paper = G.hasLayers && G.hasLayers();
+      const st = !paper && o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
+      const t = lookTex(lk, paper ? 'front' : o.dir || 'front', st, o === P);
       if (!t) { drawPerson(lk, o.x, o.z, o.a, o.walkT, o.moving); o.card = false; return; }
       const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .14 : 0;
-      cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.dir === 'side' && o.fx < 0 }); o.card = true;
+      if (paper) {
+        // 종이 인형처럼: 왼쪽·오른쪽으로 방향을 바꾸면 카드가 빙글 뒤집혀요
+        const now = performance.now(), dt = Math.min(.1, ((now - (o.tT || now)) / 1000)); o.tT = now;
+        const goal = (o.fx || 1) < 0 ? -1 : 1; if (o.turn == null) o.turn = goal;
+        o.turn += Math.sign(goal - o.turn) * Math.min(Math.abs(goal - o.turn), dt * 6);
+        const k = Math.max(.06, Math.abs(Math.sin(o.turn * Math.PI / 2)));
+        const sway = o.moving ? Math.sin(o.walkT * 11) * .035 : 0;
+        cards.push({ e: { t }, x: o.x + sway, zf: o.z, w: PW * k, h: PH * (1 - (o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .025 : 0)), y: -.16 + bob, flip: o.turn < 0 });
+      } else cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.dir === 'side' && o.fx < 0 });
+      o.card = true;
     };
     // 친구들
     Object.values(friends).forEach(f => { person(f.look, f); sh.push([f.x, f.z, .5]); });

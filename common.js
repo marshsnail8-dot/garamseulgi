@@ -320,8 +320,51 @@
    * 캐릭터 SVG. look: {skin,hair,hc,top,bot,shoe,hat,face,hand,pet,bg}
    * opt.view: viewBox (기본 전신), opt.cls: class, opt.nobg
    */
+  /* ───── Gemini 조각 그림을 겹쳐서 그리는 캐릭터 ─────
+     몸(피부) → 얼굴 → 바지 → 신발 → 윗옷 → 멜빵 → 안경 → 머리카락 → 모자 → 손에 든 물건 → 손 */
+  const LAY = () => window.GARAM_LAY || {};
+  G.hasLayers = () => !!(LAY().gb_skin && G.hasArt('gb_skin'));
+  const FEET_IN = { bot_fire: 1, bot_hanbok_m: 1, bot_hanbok_f: 1 };   // 신발까지 그려진 아래옷
+  const OVER_TOP = { bot_overall: 1, bot_hanbok_f: 1 };                 // 윗옷 위에 그리는 아래옷
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const personLayers = (L, opt) => {
+    const P = LAY(), uid = 'pl' + (++PGN);
+    const li = (n, extra = '') => P[n] && G.hasArt(n) ? `<image href="${G.IMG}/art/${n}.png" x="${P[n][0]}" y="${P[n][1]}" width="${P[n][2]}" height="${P[n][3]}" preserveAspectRatio="none"${extra}/>` : '';
+    // 피부색: 기본 그림(0번)에 대한 비율로 곱해요
+    const s0 = rgb(G.SKIN[0]), s1 = rgb(G.SKIN[L.skin | 0] || G.SKIN[0]), r = s1.map((v, i) => (v / s0[i]).toFixed(3));
+    let defs = `<filter id="${uid}sk" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${r[0]} 0 0 0 0 0 ${r[1]} 0 0 0 0 0 ${r[2]} 0 0 0 0 0 1 0"/></filter>`;
+    defs += hairFilter(uid + 'hf', HC[L.hc] || HC.black);
+    const SK = ` filter="url(#${uid}sk)"`;
+    const top = P['gt_' + String(L.top).slice(4)] ? L.top : 'top_white';
+    const bot = P['gp_' + String(L.bot).slice(4)] ? L.bot : 'bot_jeans';
+    const shoe = P['gs_' + String(L.shoe).slice(5)] ? L.shoe : 'shoe_sneaker';
+    const hn = P['hair_' + L.hair] ? L.hair : 'short';
+    const B = li('gp_' + bot.slice(4)), T = li('gt_' + top.slice(4));
+    let s = '';
+    if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" width="400" height="460" preserveAspectRatio="xMidYMid slice"/>` : (BG[L.bg] || BG.bg_stream);
+    if (L.pet && PET[L.pet] && G.hasArt(L.pet)) s += artImg(L.pet, PET_ART[L.pet]);
+    s += '<ellipse cx="200" cy="441" rx="66" ry="8" fill="#000" opacity=".08"/>';
+    s += li('gb_skin', SK) + li('gb_feat');
+    if (!FEET_IN[bot] && !OVER_TOP[bot]) s += B;
+    if (!FEET_IN[bot]) s += li('gs_' + shoe.slice(5));
+    else if (!OVER_TOP[bot]) s += B;
+    s += T;
+    if (OVER_TOP[bot] && top !== 'top_dress') s += B;
+    else if (OVER_TOP[bot]) s = s.replace(T, B + T);
+    if (L.face && P['g' + L.face.replace('face_', 'f_')]) s += li('g' + L.face.replace('face_', 'f_'));
+    s += li('hair_' + hn, ` filter="url(#${uid}hf)"`);
+    if (L.hat && P['g' + L.hat.replace('hat_', 'h_')]) s += li('g' + L.hat.replace('hat_', 'h_'));
+    if (L.hand && HAND[L.hand]) {
+      const [hx, hy] = (window.GARAM_LAYINFO || {}).hand || [279, 324];
+      s += `<g transform="translate(${hx} ${hy}) scale(.88) translate(${-HAND_R[0]} ${-HAND_R[1]})">` + (G.hasArt(L.hand) ? artImg(L.hand, HAND_ART[L.hand]) : OLDG(HAND[L.hand])) + '</g>';
+      s += li('gb_hand', SK);
+    }
+    return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '0 0 400 460'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
+  };
+
   G.person = (look = {}, opt = {}) => {
     const L = { ...G.DEFAULT_LOOK, ...look };
+    if (G.hasLayers()) return personLayers(L, opt);
     const k = { sk: G.SKIN[L.skin | 0] || G.SKIN[0], hc: HC[L.hc] || HC.black };
     const hair = HAIRS[L.hair] || HAIRS.short, hn = HAIRS[L.hair] ? L.hair : 'short';
     const top = TOP[L.top] ? L.top : 'top_white';
@@ -402,7 +445,7 @@
     face_sun: '<rect x="236" y="180" width="56" height="38" rx="14" fill="#25252b"/><path d="M236 190 L196 186" stroke="#25252b" stroke-width="6" stroke-linecap="round"/>',
     face_heart: '<path d="M262 224 C230 204 236 174 254 176 C258 177 261 180 262 184 C263 180 266 177 270 176 C288 174 294 204 262 224Z" fill="#f7a8c6" fill-opacity=".55" stroke="#ef6fa0" stroke-width="5" stroke-linejoin="round"/><path d="M236 192 L196 188" stroke="#ef6fa0" stroke-width="5" stroke-linecap="round"/>'
   };
-  G.face = (look, cls = '') => G.person(look, { view: '80 36 240 240', nobg: true, cls: 'face ' + cls });
+  G.face = (look, cls = '') => G.person(look, { view: G.hasLayers() ? '72 2 256 256' : '80 36 240 240', nobg: true, cls: 'face ' + cls });
 
 
   /* ───── Gemini 그림 자리 ─────
