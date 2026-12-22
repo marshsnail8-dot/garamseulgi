@@ -178,8 +178,8 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   }
   /* ───── 그림(텍스처) ───── */
   const TEX = {}, PT = {}, DATA = {};
-  function texFrom(img) {
-    const c = document.createElement('canvas'); c.width = c.height = 512; c.getContext('2d').drawImage(img, 0, 0, 512, 512);
+  function texFrom(img, size = 512) {
+    const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size);
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -194,25 +194,26 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   }
   const toData = url => DATA[url] || (DATA[url] = fetch(url).then(r => r.blob()).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); })).catch(() => ''));
   // 2D 캐릭터 그림을 그대로 3D 카드로 써요 (단짝은 따로 걸어요).
-  // 앞·옆·뒷모습 세 장을 한꺼번에 만들어 두고, 걷는 방향에 맞는 그림을 써요.
-  function lookTex(look, dir = 'front') {
+  // 앞·옆·뒷모습과 걷는 모습(발을 바꿔 디딘 두 장)을 필요할 때 한 장씩 만들어요.
+  let queue = Promise.resolve();
+  function makeFrame(lk, dir, step, slot, size) {
+    queue = queue.then(async () => {
+      let svg = G.person(lk, { nobg: true, dir, step });
+      const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
+      for (const u of urls) { const dd = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${dd}"`); }
+      svg = svg.replace('<svg ', '<svg width="400" height="460" ');
+      await new Promise(res => { const im = new Image(); im.onload = () => { slot.t = texFrom(im, size); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    }).catch(() => {});
+  }
+  function lookTex(look, dir = 'front', step = 0, big = false) {
     if (!window.G || !G.person) return null;
     const lk = { ...(look || {}) }; delete lk.pet;
-    const key = JSON.stringify(lk); let e = PT[key];
-    if (!e) {
-      e = PT[key] = {};
-      ['front', 'side', 'back'].forEach(d => {
-        const slot = e[d] = { t: null };
-        (async () => {
-          let svg = G.person(lk, { nobg: true, dir: d });
-          const urls = [...new Set([...svg.matchAll(/href="([^"]+\.png)"/g)].map(m => m[1]))];
-          for (const u of urls) { const dd = await toData(u); svg = svg.split(`href="${u}"`).join(`href="${dd}"`); }
-          svg = svg.replace('<svg ', '<svg width="400" height="460" ');
-          const im = new Image(); im.onload = () => { slot.t = texFrom(im); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        })();
-      });
-    }
-    return (e[dir] && e[dir].t) || e.front.t || null;
+    const key = JSON.stringify(lk); const e = PT[key] || (PT[key] = {});
+    const want = (d, st) => { const id = d + st; if (!e[id]) { e[id] = { t: null }; makeFrame(lk, d, st, e[id], big || !st ? 512 : 256); } return e[id]; };
+    const f = want(dir, step);
+    if (f.t) return f.t;
+    const f0 = want(dir, 0); if (f0.t) return f0.t;
+    return (e.front0 && e.front0.t) || want('front', 0).t || null;
   }
   const mesh = g => { const d = new F(g.a), b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return { b, n: d.length / 9 }; };
   let curB = null;
@@ -312,8 +313,8 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   /* ───── 캐릭터 ───── */
   const SKIN = ['#ffe3cf', '#f6caa6', '#d9a073', '#a06b47'].map(hex);
   const HC = { black: '#2e2925', brown: '#5e3e2b', chestnut: '#8a5a36', dye_pink: '#f08ab0', dye_blue: '#5f8fe0', dye_mint: '#4fc2a2', dye_gold: '#f0c24a' };
-  const TOPC = { top_white: ['#fbf9f4', '#fbf9f4'], top_garam: ['#7fc47c', '#7fc47c'], top_stripe: ['#fbf9f4', '#34508f'], top_hood: ['#f4d572', '#f4d572'], top_soccer: ['#3f7fd2', '#3f7fd2'], top_chef: ['#fbfaf7', '#fbfaf7'], top_police: ['#9cc0ea', '#9cc0ea'], top_fire: ['#2c3652', '#2c3652'], top_hanbok: ['#bfe4ee', '#f6b7c8'], top_suit: ['#2f3a5c', '#2f3a5c'], top_dress: ['#f6bccb', '#f6bccb'] };
-  const BOTC = { bot_jeans: ['#4f78b8', 'pants'], bot_training: ['#28345e', 'pants'], bot_overall: ['#6e97cc', 'pants'], bot_shorts: ['#cbb087', 'shorts'], bot_skirt: ['#f4a9ba', 'skirt'], bot_check: ['#e46a6a', 'skirt'] };
+  const TOPC = { top_white: ['#fbf9f4', '#fbf9f4'], top_garam: ['#F8E27C', '#F8E27C'], top_stripe: ['#fbf9f4', '#34508f'], top_hood: ['#f4d572', '#f4d572'], top_soccer: ['#3f7fd2', '#3f7fd2'], top_chef: ['#fbfaf7', '#fbfaf7'], top_police: ['#9cc0ea', '#9cc0ea'], top_fire: ['#2c3652', '#2c3652'], top_hanbok: ['#bfe4ee', '#f6b7c8'], top_suit: ['#2f3a5c', '#2f3a5c'], top_dress: ['#f6bccb', '#f6bccb'] };
+  const BOTC = { bot_jeans: ['#4f78b8', 'pants'], bot_training: ['#28345e', 'pants'], bot_overall: ['#6e97cc', 'pants'], bot_shorts: ['#cbb087', 'shorts'], bot_skirt: ['#f4a9ba', 'skirt'], bot_check: ['#e46a6a', 'skirt'], bot_fire: ['#28324e', 'pants'], bot_hanbok_m: ['#aeb0e2', 'pants'], bot_hanbok_f: ['#f4a3a3', 'skirt'] };
   const SHOEC = { shoe_sneaker: '#6f9ed8', shoe_boot: '#76b366', shoe_red: '#d93b44', shoe_gold: '#e9c24c' };
   const BLK = hex('#2b1d14'), PINK = hex('#ff9aa8');
   function drawPerson(lk, x, z, ang, walkT, moving, sc = 1) {
@@ -469,7 +470,8 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
     if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
     const person = (lk, o) => {
-      const t = lookTex(lk, o.dir || 'front');
+      const st = o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
+      const t = lookTex(lk, o.dir || 'front', st, o === P);
       if (!t) { drawPerson(lk, o.x, o.z, o.a, o.walkT, o.moving); o.card = false; return; }
       const bob = o.moving ? Math.abs(Math.sin(o.walkT * 11)) * .14 : 0;
       cards.push({ e: { t }, x: o.x, zf: o.z, w: PW, h: PH, y: -.16 + bob, flip: o.dir === 'side' && o.fx < 0 }); o.card = true;

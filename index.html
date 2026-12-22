@@ -24,7 +24,7 @@
 .pagehead .art-mini svg,.pagehead .art-mini img{width:100%;display:block}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .subtabs button{background:var(--soft);color:var(--ink);font-size:17px}
-.subtabs button[aria-pressed=true]{background:var(--moss);color:#fff}
+.subtabs button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
 
 /* 마을 지도 */
 .mapband{background:#a9d27a;padding:0}
@@ -70,6 +70,9 @@
 .room{position:relative;aspect-ratio:1000/600;max-width:960px;margin:0 auto;border-radius:20px;overflow:hidden;border:4px solid #3a2c22;background:#f8ecd2;touch-action:none}
 .room .roombg{position:absolute;inset:0;width:100%;height:100%}
 .fu{position:absolute;transform:translate(-50%,-100%);touch-action:none}
+.room:not(.edit),.room:not(.edit) .fu{touch-action:auto}
+#room:not(.edit) .fu{cursor:pointer}
+.nudge{display:inline-flex;gap:4px}
 .fu svg,.fu .artimg{width:100%;height:100%;display:block;pointer-events:none}
 .fu .artimg{object-fit:fill}
 .fu.floor::before{content:"";position:absolute;left:8%;right:8%;bottom:-4%;height:12%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,20,.28),rgba(60,40,20,0));z-index:-1}
@@ -96,7 +99,7 @@
 @media(max-width:820px){.shop,.shop.wide{grid-template-columns:1fr}.shop .stage{position:static}.shop .stage .av{width:min(70%,260px);margin:0 auto}}
 .cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
 .cats button{flex:none;background:var(--soft);color:var(--ink);font-size:16px;min-height:42px}
-.cats button[aria-pressed=true]{background:var(--moss);color:#fff}
+.cats button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
 .items{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 .item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px;text-align:center;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:6px;font:inherit;min-height:0}
 .item:hover{border-color:var(--moss)}
@@ -377,14 +380,15 @@ function houseView() {
       ${S.edit ? `<div class="tools">
           <button class="ghost sm" data-act="flip" ${S.sel === null ? 'disabled' : ''}>좌우 뒤집기</button>
           <button class="ghost sm" data-act="stow" ${S.sel === null ? 'disabled' : ''}>창고에 넣기</button>
-          <span class="mute small">가구를 끌어서 옮겨요</span>
+          <span class="nudge" role="group" aria-label="고른 가구 조금씩 옮기기">${[['left', '←', '왼쪽으로'], ['up', '↑', '위로'], ['down', '↓', '아래로'], ['right', '→', '오른쪽으로']].map(([d, t, l]) => `<button class="ghost sm" data-act="nudge" data-v="${d}" aria-label="${l} 조금 옮기기" ${S.sel === null ? 'disabled' : ''}>${t}</button>`).join('')}</span>
+          <span class="mute small">가구를 손가락이나 마우스로 끌어서 옮겨요. 고른 가구는 화살표로 조금씩 옮길 수 있어요.</span>
           <button class="ghost" data-act="editCancel">그만두기</button><button class="coral" data-act="editSave" id="saveHouse">다 꾸몄어요</button></div>
         <h3 style="margin-top:14px">창고 (가진 가구)</h3>
         <div class="inv">${inv.map(i => `<button data-act="place" data-v="${esc(i.id)}">${G.furnArt(i.id)}<span>${esc(i.n)}</span></button>`).join('') || '<p class="mute">창고가 비었어요. <a href="#furniture">가구점</a>에서 가구를 사 봐요.</p>'}</div>
         <div class="two" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:12px">
           ${['wall', 'floor'].map(c => `<div><h3>${c === 'wall' ? '벽지' : '바닥'}</h3><div class="inv">${(data().shop || []).filter(i => i.c === c && owns(i.id)).map(i => `<button data-act="setSurface" data-c="${c}" data-v="${esc(i.id)}" aria-pressed="${h[c] === i.id}" style="${h[c] === i.id ? 'border-color:var(--coral)' : ''}">${G.swatchSvg(c, i.id)}<span>${esc(i.n)}</span></button>`).join('')}</div></div>`).join('')}
         </div>`
-      : `<div class="tools"><button data-act="editStart">방 꾸미기 시작</button><a class="btn ghost" href="#furniture" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)">가구점 가기</a></div>`}`;
+      : `<p class="mute small" style="text-align:center;margin:10px 0 0">가구를 누르거나 「가구 옮기기 · 꾸미기」를 누르면 가구 자리를 바꿀 수 있어요.</p><div class="tools"><button data-act="editStart">가구 옮기기 · 꾸미기</button><a class="btn ghost" href="#furniture" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)">가구점 가기</a></div>`}`;
   } else if (S.houseTab === 'closet') body = closetView();
   else body = `<p class="mute">친구를 누르면 친구네 집에 놀러 가요.</p><div class="neighbors">${S.st.cls.filter(s => s.id !== me.id).map(s => `<button data-friend="${esc(s.id)}">${face(s.look)}<b class="jua">${esc(s.name)}</b><span class="small mute">${s.no}번</span></button>`).join('')}</div>`;
   return `<section class="band"><div class="wrap">${head('house', `${esc(me.name)}네 집`, '가구와 벽지로 내 방을 꾸미고, 옷장에서 옷을 갈아입어요.')}${tabs}${body}</div></section>`;
@@ -658,11 +662,34 @@ document.addEventListener('click', e => {
 
 /* ───── 가구 끌기 ───── */
 let drag = null;
+function clampFurn(it) {
+  const f = G.FURN[it.id], [fw, fh] = G.furnSize(it.id);
+  it.x = Math.round(Math.max(fw / 2, Math.min(1000 - fw / 2, it.x)));
+  it.y = Math.round(f.wall ? Math.max(fh + 4, Math.min(296, it.y)) : Math.max(320, Math.min(598, it.y)));
+}
+function nudgeSel(d) {
+  const it = S.edit && S.edit.items[S.sel]; if (!it) return;
+  const st = 20; if (d === 'left') it.x -= st; if (d === 'right') it.x += st; if (d === 'up') it.y -= st; if (d === 'down') it.y += st;
+  clampFurn(it);
+  const fu = document.querySelector(`#room .fu[data-i="${S.sel}"]`), f = G.FURN[it.id];
+  if (fu) { fu.style.left = it.x / 10 + '%'; fu.style.top = it.y / 6 + '%'; if (!f.flat && !f.wall) fu.style.zIndex = 10 + it.y; }
+}
+document.addEventListener('keydown', e => {
+  if (!S.edit || S.sel === null || S.route !== 'house') return;
+  const t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+  const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key]; if (!d) return;
+  e.preventDefault(); nudgeSel(d);
+});
+// 꾸미기 중이 아닐 때 가구를 누르면 바로 꾸미기를 시작하고 그 가구를 골라요.
+document.addEventListener('click', e => {
+  const fu = e.target.closest('#room:not(.edit) .fu'); if (!fu || S.route !== 'house' || S.houseTab !== 'room' || !S.st) return;
+  S.edit = JSON.parse(JSON.stringify(S.st.me.house)); S.sel = +fu.dataset.i; render();
+});
 document.addEventListener('pointerdown', e => {
   const fu = e.target.closest('#room.edit .fu'); if (!fu || !S.edit) return;
   e.preventDefault();
   const i = +fu.dataset.i, room = $('#room').getBoundingClientRect(), it = S.edit.items[i];
-  if (S.sel !== i) { S.sel = i; document.querySelectorAll('#room .fu').forEach(x => x.classList.toggle('sel', x === fu)); document.querySelectorAll('[data-act=flip],[data-act=stow]').forEach(b => b.disabled = false); }
+  if (S.sel !== i) { S.sel = i; document.querySelectorAll('#room .fu').forEach(x => x.classList.toggle('sel', x === fu)); document.querySelectorAll('[data-act=flip],[data-act=stow],[data-act=nudge]').forEach(b => b.disabled = false); }
   drag = { fu, i, room, ox: e.clientX, oy: e.clientY, sx: it.x, sy: it.y };
   fu.setPointerCapture(e.pointerId);
 });
@@ -744,6 +771,7 @@ document.addEventListener('click', e => {
     case 'editSave': act(b, async () => { await saveHouse(S.edit, '예쁘게 꾸몄어요!'); S.edit = null; S.sel = null; render(); }); break;
     case 'place': { const f = G.FURN[v]; S.edit.items.push({ id: v, x: 500, y: f.wall ? 200 : 560 }); S.sel = S.edit.items.length - 1; render(); break; }
     case 'flip': if (S.sel !== null) { const it = S.edit.items[S.sel]; it.f = it.f ? 0 : 1; render(); } break;
+    case 'nudge': if (S.sel !== null) { nudgeSel(v); } break;
     case 'stow': if (S.sel !== null) { S.edit.items.splice(S.sel, 1); S.sel = null; render(); } break;
     case 'setSurface': S.edit[b.dataset.c] = v; render(); break;
     case 'buyGoods': {

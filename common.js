@@ -114,16 +114,18 @@
   const hi = (d, o = .22) => `<path d="${d}" fill="#ffffff" opacity="${o}"/>`;
 
   /* 몸 */
-  const ARM = s => `translate(${200 + s * 57} 258) rotate(${s * -34})`;
+  let SWG = 0;
+  const ARM = s => `translate(${200 + s * 57} 258) rotate(${s * -34 + SWG})`;
   const HAND_R = [300, 321], HAND_L = [100, 321];
   const armSkin = k => [-1, 1].map(s => `<g transform="${ARM(s)}"><rect x="-11" y="-6" width="22" height="78" rx="11" fill="${F(k.sk)}"/><ellipse cx="0" cy="76" rx="13" ry="14" fill="${F(k.sk)}"/></g>`).join('');
   const sleeves = (c, len, ex = '') => [-1, 1].map(s => `<g transform="${ARM(s)}"><path d="M-16 2 C-16 -14 16 -14 16 2 V${len - 22} Q16 ${len - 12} 6 ${len - 12} H-6 Q-16 ${len - 12} -16 ${len - 22}Z" fill="${F(c)}"/>${ex}</g>`).join('');
+  const LEMON = '#F8E27C';
   const TORSO = 'M152 242 C166 240 176 240 181 241 Q200 260 219 241 C224 240 234 240 248 242 C262 244 270 254 268 272 L260 346 Q200 352 140 346 L132 272 C130 254 138 244 152 242Z';
   const shirt = (c, len, body = '', sc = c, sex = '') => `${sleeves(sc, len, sex)}<path d="${TORSO}" fill="${F(c)}"/>${body}`;
   const neck = (c = '#000000', o = .08) => `<path d="M180 242 Q200 262 220 242" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="5" stroke-linecap="round"/>`;
   const TOP = {
     top_white: k => shirt('#fbf9f4', 32, neck()),
-    top_garam: k => shirt('#7fc47c', 32, neck() + clover(200, 296, 1.1, '#e9f6d8')),
+    top_garam: k => shirt(LEMON, 32, neck() + `<image href="${G.IMG}/snail.png" x="166" y="262" width="68" height="68" preserveAspectRatio="xMidYMid meet"/>`),
     top_stripe: k => shirt('#fbf9f4', 32, `<g fill="#34508f">${[262, 286, 310, 334].map(y => `<rect x="138" y="${y}" width="124" height="10" rx="3"/>`).join('')}</g>` + neck(), '#fbf9f4', [2, 18].map(y => `<rect x="-15" y="${y}" width="30" height="7" fill="#34508f"/>`).join('')),
     top_hood: k => `<path d="M150 250 Q200 224 250 250 Q240 236 200 232 Q160 236 150 250Z" fill="${F('#e9c25e')}"/>` + shirt('#f4d572', 70, `<path d="M172 248 Q200 270 228 248" fill="#e2bd58"/><path d="M190 256 v26 M210 256 v26" stroke="#fffdf4" stroke-width="3.5" stroke-linecap="round"/><path d="M168 304 H232 L226 334 H174Z" fill="#e8c560"/><rect x="138" y="334" width="124" height="14" rx="6" fill="#e2bd58"/>`, '#f4d572', '<rect x="-15" y="50" width="30" height="10" rx="5" fill="#e2bd58"/>'),
     top_soccer: k => shirt('#3f7fd2', 32, `<g fill="#f6f8fc"><rect x="168" y="244" width="18" height="104"/><rect x="214" y="244" width="18" height="104"/></g><path d="M180 243 L200 266 L220 243" fill="#ffffff" stroke="#2d63b0" stroke-width="4" stroke-linejoin="round"/>`, '#3f7fd2', '<rect x="-15" y="12" width="30" height="7" fill="#ffffff"/>'),
@@ -136,7 +138,7 @@
   };
   const TOPB = {
     top_white: () => shirt('#fbf9f4', 32),
-    top_garam: () => shirt('#7fc47c', 32),
+    top_garam: () => shirt(LEMON, 32),
     top_stripe: () => shirt('#fbf9f4', 32, `<g fill="#34508f">${[262, 286, 310, 334].map(y => `<rect x="138" y="${y}" width="124" height="10" rx="3"/>`).join('')}</g>`, '#fbf9f4', [2, 18].map(y => `<rect x="-15" y="${y}" width="30" height="7" fill="#34508f"/>`).join('')),
     top_hood: () => shirt('#f4d572', 70, `<path d="M158 242 Q200 232 242 242 Q238 284 200 292 Q162 284 158 242Z" fill="${F('#e9c25e')}"/><rect x="138" y="334" width="124" height="14" rx="6" fill="#e2bd58"/>`, '#f4d572', '<rect x="-15" y="50" width="30" height="10" rx="5" fill="#e2bd58"/>'),
     top_soccer: () => shirt('#3f7fd2', 32, '<g fill="#f6f8fc"><rect x="168" y="244" width="18" height="104"/><rect x="214" y="244" width="18" height="104"/></g>', '#3f7fd2', '<rect x="-15" y="12" width="30" height="7" fill="#ffffff"/>'),
@@ -156,8 +158,12 @@
     bot_skirt: k => legs(k, 366) + `<path d="M150 322 H250 L274 380 Q200 392 126 380Z" fill="${F('#f4a9ba')}"/><g stroke="#e690a4" stroke-width="3">${[160, 180, 200, 220, 240].map(x => `<path d="M${x} 336 L${x + (x - 200) * .25} 384"/>`).join('')}</g>`,
     bot_training: k => pants('#28345e', '#28345e') + '<g stroke="#f4f4f6" stroke-width="5"><path d="M153 338 V404 M247 338 V404"/></g>',
     bot_check: k => legs(k, 366) + `<path d="M150 322 H250 L274 380 Q200 392 126 380Z" fill="${F('#e46a6a')}"/><g stroke="#f7d3d0" stroke-width="3" opacity=".9"><path d="M140 340 H260 M134 358 H266 M130 374 H270"/>${[164, 188, 212, 236].map(x => `<path d="M${x} 324 L${x + (x - 200) * .3} 388"/>`).join('')}</g>`,
-    bot_overall: k => pants('#6e97cc')
+    bot_overall: k => pants('#6e97cc'),
+    bot_fire: k => pants('#28324e', '#28324e') + '<g fill="#1d2438"><rect x="152" y="358" width="40" height="22" rx="6"/><rect x="208" y="358" width="40" height="22" rx="6"/><rect x="141" y="336" width="12" height="22" rx="3"/><rect x="247" y="336" width="12" height="22" rx="3"/></g><g><rect x="149" y="384" width="48" height="6" fill="#f3d649"/><rect x="149" y="390" width="48" height="4" fill="#c9cfd8"/><rect x="149" y="394" width="48" height="5" fill="#f3d649"/><rect x="203" y="384" width="48" height="6" fill="#f3d649"/><rect x="203" y="390" width="48" height="4" fill="#c9cfd8"/><rect x="203" y="394" width="48" height="5" fill="#f3d649"/></g>',
+    bot_hanbok_m: k => `<rect x="144" y="322" width="112" height="36" rx="14" fill="${F('#aeb0e2')}"/><path d="M146 334 H200 L198 394 Q172 402 150 394 Q138 360 146 334Z M200 334 H254 Q262 360 250 394 Q228 402 202 394Z" fill="${F('#aeb0e2')}"/><rect x="152" y="390" width="44" height="12" rx="6" fill="${F('#9a9dd4')}"/><rect x="204" y="390" width="44" height="12" rx="6" fill="${F('#9a9dd4')}"/><path d="M152 396 l-12 -6 v12Z M248 396 l12 -6 v12Z" fill="#9a9dd4"/>`,
+    bot_hanbok_f: k => `<path d="M148 318 H252 L290 410 Q200 426 110 410Z" fill="${F('#f4a3a3')}"/><path d="M148 318 H252 L254 334 H146Z" fill="#ee9494"/><g stroke="#e98e8e" stroke-width="3" fill="none" opacity=".7"><path d="M172 336 L156 410 M200 336 V418 M228 336 L244 410"/></g><path d="M220 324 q-22 -12 -24 4 q2 14 24 4 q22 10 24 -4 q-2 -16 -24 -4Z" fill="${F('#f28f8f')}"/><path d="M216 330 L208 392 L218 392 L224 332Z" fill="#f28f8f"/>`
   };
+  const SKIRT_OVER = { bot_hanbok_f: 1 };
   const OVERALL = `<g><rect x="160" y="250" width="12" height="70" rx="5" fill="#6e97cc"/><rect x="228" y="250" width="12" height="70" rx="5" fill="#6e97cc"/><rect x="164" y="290" width="72" height="56" rx="10" fill="${'#6e97cc'}"/><rect x="186" y="302" width="28" height="20" rx="5" fill="#5f88bd"/><circle cx="166" cy="292" r="5" fill="#d9dde3"/><circle cx="234" cy="292" r="5" fill="#d9dde3"/></g>`;
   const OVERALL_B = '<g fill="#6e97cc"><path d="M164 250 L232 322 L222 330 L156 258Z"/><path d="M236 250 L168 322 L178 330 L244 258Z"/></g>';
   const shoe = (x, c, sole = '#ffffff', ex = '') => `<path d="M${x - 26} 424 Q${x - 27} 402 ${x} 402 Q${x + 27} 402 ${x + 26} 424Z" fill="${F(c)}"/><rect x="${x - 28}" y="420" width="56" height="16" rx="8" fill="${F(sole)}"/>${ex}`;
@@ -202,13 +208,13 @@
   };
 
   /* 손에 드는 물건, 단짝: Gemini 그림이 있으면 그 그림 [x, y, 너비, 높이] */
-  const HAND_ART = { hand_pencil: [290, 223, 36, 100], hand_book: [282, 267, 74, 96], hand_flag: [280, 187, 112, 132], hand_ice: [276, 235, 58, 92], hand_ball: [296, 293, 78, 78], hand_balloon: [270, 145, 84, 148], hand_wand: [276, 207, 56, 112] };
+  const HAND_ART = { hand_pencil: [282, 262, 36, 100], hand_book: [282, 267, 74, 96], hand_flag: [280, 187, 112, 132], hand_ice: [276, 235, 58, 92], hand_ball: [296, 293, 78, 78], hand_balloon: [270, 145, 84, 148], hand_wand: [276, 207, 56, 112] };
   const PET_ART = { pet_chick: [8, 340, 98, 116], pet_snail: [0, 342, 126, 116], pet_puppy: [4, 340, 108, 118], pet_cat: [8, 338, 98, 120] };
   const OLDG = s => `<g stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
   const HAND = {
     hand_pencil: '<g transform="translate(304 335) rotate(-20)"><rect x="-9" y="-96" width="18" height="84" fill="#f6c445"/><rect x="-9" y="-16" width="18" height="12" fill="#f5a3c4"/><path d="M-9 -96 L0 -118 L9 -96Z" fill="#f3d9b1"/></g>',
     hand_book: '<rect x="270" y="280" width="52" height="64" rx="5" fill="#4f9fe0"/><path d="M278 280 V344" stroke-width="3"/>',
-    hand_flag: '<path d="M288 330 L296 170" stroke-width="7"/><path d="M296 172 Q330 160 366 176 L364 230 Q330 216 294 228Z" fill="#86a83f"/>',
+    hand_flag: '<path d="M288 330 L296 170" stroke-width="7"/><path d="M296 172 Q330 160 366 176 L364 230 Q330 216 294 228Z" fill="#f5d94e"/>',
     hand_ice: '<path d="M272 312 L288 360 L304 312Z" fill="#e3a65a"/><circle cx="288" cy="296" r="22" fill="#f5a3c4"/>',
     hand_ball: '<circle cx="314" cy="318" r="30" fill="#ffffff"/><path d="M314 304 l12 9 -5 14 h-14 l-5 -14z" fill="' + O + '"/>',
     hand_balloon: '<path d="M288 322 Q310 240 320 170" fill="none" stroke-width="2.5"/><ellipse cx="322" cy="128" rx="38" ry="46" fill="#e8463d"/>',
@@ -239,6 +245,76 @@
   };
 
 
+
+  /* ───── 옆모습 (오른쪽을 봐요. 왼쪽은 그림을 뒤집어요) ───── */
+  const faceT = () => '<g>';
+  const SIDE_TOP = {
+    top_white: { c: '#fbf9f4', len: 32 }, top_garam: { c: LEMON, len: 32 },
+    top_stripe: { c: '#fbf9f4', len: 32, st: '#34508f' }, top_hood: { c: '#f4d572', len: 70, hood: '#e9c25e' },
+    top_soccer: { c: '#3f7fd2', len: 32, band: '#ffffff' }, top_chef: { c: '#fbfaf7', len: 52, btn: '#d8d4cc' },
+    top_police: { c: '#9cc0ea', len: 32, belt: '#2e3340' }, top_fire: { c: '#2c3652', len: 68, rf: '#f3e06a' },
+    top_hanbok: { c: '#bfe4ee', sc: '#f6b7c8', len: 68, rib: '#f3e7c4' }, top_suit: { c: '#2f3a5c', len: 68, tie: '#d8434a' },
+    top_dress: { c: '#f6bccb', len: 24, dress: 1 }
+  };
+  const SIDE_BOT = {
+    bot_jeans: { c: '#4f78b8', cuff: '#7f9fd0' }, bot_training: { c: '#28345e', line: '#f4f4f6' }, bot_overall: { c: '#6e97cc', cuff: '#8fb0da', bib: 1 },
+    bot_shorts: { c: '#cbb087', short: 1 }, bot_skirt: { c: '#f4a9ba', skirt: 1 }, bot_check: { c: '#e46a6a', skirt: 1, check: 1 },
+    bot_fire: { c: '#28324e', rf: 1 }, bot_hanbok_m: { c: '#aeb0e2', baggy: 1 }, bot_hanbok_f: { c: '#f4a3a3', long: 1 }
+  };
+  const SIDE_SHOE = { shoe_sneaker: ['#6f9ed8', '#ffffff'], shoe_boot: ['#76b366', '#5c8f4f', 1], shoe_red: ['#d93b44', '#b52f37'], shoe_gold: ['#e9c24c', '#f6f1df'] };
+  const sideArm = (k, t, ang, far) => {
+    const sk = far ? dk(k.sk, .1) : k.sk, sc = far ? dk(t.sc || t.c, .1) : (t.sc || t.c);
+    return `<g transform="translate(200 260) rotate(${ang})"><rect x="-11" y="-6" width="22" height="78" rx="11" fill="${F(sk)}"/><ellipse cx="0" cy="76" rx="13" ry="14" fill="${F(sk)}"/><path d="M-16 4 C-16 -14 16 -14 16 4 V${t.len - 22} Q16 ${t.len - 12} 6 ${t.len - 12} H-6 Q-16 ${t.len - 12} -16 ${t.len - 22}Z" fill="${F(sc)}"/>${t.rf && t.len > 40 ? `<rect x="-16" y="30" width="32" height="7" fill="${t.rf}"/>` : ''}</g>`;
+  };
+  const sideLeg = (k, b, sh, ang, far) => {
+    const d = c => far ? dk(c, .12) : c, [sc, ss, boot] = sh;
+    let g = '';
+    const skinLeg = y0 => `<rect x="-14" y="${y0}" width="28" height="${74 - y0}" rx="12" fill="${F(d(k.sk))}"/>`;
+    if (b.short) g += skinLeg(20) + `<rect x="-21" y="-2" width="42" height="38" rx="10" fill="${F(d(b.c))}"/>`;
+    else if (b.skirt || b.long || b.dress) g += skinLeg(10);
+    else if (b.baggy) g += `<path d="M-24 -2 H24 Q30 34 22 60 H-22 Q-30 34 -24 -2Z" fill="${F(d(b.c))}"/><rect x="-20" y="54" width="40" height="12" rx="6" fill="${F(d(dk(b.c, .1)))}"/>`;
+    else g += `<rect x="-21" y="-2" width="42" height="72" rx="12" fill="${F(d(b.c))}"/>` + (b.cuff ? `<rect x="-23" y="52" width="46" height="18" rx="8" fill="${F(d(b.cuff))}"/>` : '') + (b.line ? `<rect x="10" y="2" width="5" height="64" fill="${b.line}"/>` : '') + (b.rf ? `<rect x="-21" y="48" width="42" height="6" fill="#f3d649"/><rect x="-21" y="54" width="42" height="4" fill="#c9cfd8"/><rect x="-21" y="58" width="42" height="5" fill="#f3d649"/>` : '');
+    // 신발 (앞쪽이 오른쪽)
+    g += boot ? `<rect x="-20" y="40" width="40" height="38" rx="10" fill="${F(d(sc))}"/><path d="M-20 70 Q-20 62 -10 62 H18 Q36 64 36 78 Q36 88 22 88 H-14 Q-20 88 -20 80Z" fill="${F(d(sc))}"/><rect x="-22" y="82" width="60" height="9" rx="4" fill="${F(d(ss))}"/>`
+      : `${b.short || b.skirt || b.dress ? `<rect x="-14" y="58" width="28" height="14" rx="5" fill="#ffffff"/>` : ''}<path d="M-20 76 Q-20 62 -6 62 H12 Q34 64 36 78 Q36 86 26 86 H-14 Q-20 86 -20 80Z" fill="${F(d(sc))}"/><rect x="-22" y="80" width="60" height="10" rx="5" fill="${F(d(ss))}"/>`;
+    return `<g transform="translate(200 340) rotate(${ang})">${g}</g>`;
+  };
+  const TORSO_S = 'M168 244 Q200 236 230 244 Q250 252 252 276 L248 346 Q206 352 160 346 L154 276 Q154 252 168 244Z';
+  function sideBody(L, k, step, uid) {
+    const t = SIDE_TOP[L.top] || SIDE_TOP.top_white, b = SIDE_BOT[L.bot] || SIDE_BOT.bot_jeans, sh = SIDE_SHOE[L.shoe] || SIDE_SHOE.shoe_sneaker;
+    const full = !!t.dress;
+    const bb = full ? { c: t.c, dress: 1 } : b;
+    const legA = step === 1 ? -24 : step === 2 ? 22 : -4, armA = step === 1 ? 24 : step === 2 ? -24 : -6;
+    let s = '';
+    s += sideArm(k, t, -armA, 1);                         // 먼 팔
+    s += sideLeg(k, bb, sh, -legA, 1);                    // 먼 다리
+    s += sideLeg(k, bb, sh, legA, 0);                     // 가까운 다리
+    if (bb.long) s += `<path d="M160 318 H246 L272 414 Q206 426 140 414Z" fill="${F(bb.c)}"/><path d="M234 326 L240 396" stroke="${dk(bb.c, .1)}" stroke-width="8" stroke-linecap="round"/>`;
+    if (bb.skirt) s += `<path d="M160 320 H246 L264 384 Q206 394 146 384Z" fill="${F(bb.c)}"/>` + (bb.check ? `<g stroke="#f7d3d0" stroke-width="3" opacity=".9"><path d="M152 344 H256 M148 364 H260 M180 324 L176 388 M222 324 L228 388"/></g>` : `<g stroke="${dk(bb.c, .1)}" stroke-width="3"><path d="M182 330 L176 386 M214 330 L222 386"/></g>`);
+    if (bb.dress) s += `<path d="M160 300 H246 L268 382 Q206 394 142 382Z" fill="${F(bb.c)}"/><path d="M146 368 Q206 380 266 368 L268 382 Q206 394 142 382Z" fill="#f2a9bc"/>`;
+    if (!bb.long && !bb.skirt && !bb.dress) s += `<rect x="158" y="320" width="90" height="34" rx="14" fill="${F(bb.c)}"/>`;
+    // 몸통
+    s += `<rect x="186" y="222" width="28" height="34" rx="10" fill="${F(dk(k.sk, .04))}"/>`;
+    if (t.hood) s += `<path d="M150 252 Q148 226 176 228 Q190 244 184 270 Q164 274 150 252Z" fill="${F(t.hood)}"/>`;
+    s += `<path d="${TORSO_S}" fill="${F(t.c)}"/>`;
+    PG.d += `<clipPath id="${uid}ts"><path d="${TORSO_S}"/></clipPath>`;
+    let det = '';
+    if (L.top === 'top_garam') det += `<image href="${G.IMG}/snail.png" x="202" y="268" width="50" height="50" preserveAspectRatio="xMidYMid meet"/>`;
+    if (t.st) det += [262, 286, 310, 334].map(y => `<rect x="150" y="${y}" width="110" height="10" fill="${t.st}"/>`).join('');
+    if (t.band) det += `<rect x="196" y="240" width="16" height="110" fill="${t.band}"/>`;
+    if (t.btn) det += [272, 296, 320].map(y => `<circle cx="236" cy="${y}" r="4.5" fill="${t.btn}"/>`).join('');
+    if (t.belt) det += `<rect x="150" y="330" width="110" height="14" fill="${t.belt}"/>`;
+    if (t.rf) det += `<rect x="150" y="290" width="110" height="9" fill="${t.rf}"/><rect x="150" y="326" width="110" height="9" fill="${t.rf}"/>`;
+    if (t.rib) det += `<path d="M236 252 L250 290" stroke="#f6b7c8" stroke-width="10"/><path d="M244 286 q-8 20 -4 44" stroke="${t.rib}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    if (t.tie) det += `<path d="M236 244 L252 250 L250 300 L232 296Z" fill="#fbfaf7"/><path d="M244 252 L250 254 L249 288 L242 296 L238 288Z" fill="${t.tie}"/>`;
+    if (bb.bib) det += `<rect x="208" y="286" width="44" height="64" rx="8" fill="${F('#6e97cc')}"/><rect x="214" y="246" width="12" height="44" rx="5" fill="#6e97cc"/>`;
+    if (det) s += `<g clip-path="url(#${uid}ts)">${det}</g>`;
+    s += sideArm(k, t, armA, 0);                          // 가까운 팔
+    return { s, hand: handAt(200, 260, armA) };
+  }
+  // 어깨(px,py)에서 각도 a로 뻗은 팔 끝(손) 자리
+  const handAt = (px, py, a) => { const r = a * Math.PI / 180; return [px - Math.sin(r) * 76, py + Math.cos(r) * 76]; };
+
   G.IMG = './img';
   /**
    * 캐릭터 SVG. look: {skin,hair,hc,top,bot,shoe,hat,face,hand,pet,bg}
@@ -247,55 +323,84 @@
   G.person = (look = {}, opt = {}) => {
     const L = { ...G.DEFAULT_LOOK, ...look };
     const k = { sk: G.SKIN[L.skin | 0] || G.SKIN[0], hc: HC[L.hc] || HC.black };
-    const hair = HAIRS[L.hair] || HAIRS.short;
+    const hair = HAIRS[L.hair] || HAIRS.short, hn = HAIRS[L.hair] ? L.hair : 'short';
     const top = TOP[L.top] ? L.top : 'top_white';
     const full = FULL[top];
-    const dir = opt.dir || 'front', back = dir === 'back', side = dir === 'side';
-    // 옆모습: 얼굴을 오른쪽으로 옮기고 살짝 좁혀요 (왼쪽은 그림을 뒤집어서)
-    const faceT = side ? '<g transform="translate(232 0) scale(.82 1) translate(-200 0)">' : '<g>';
+    const dir = opt.dir || 'front', back = dir === 'back', side = dir === 'side', step = opt.step | 0;
     PG = { id: 'pv' + (++PGN), m: new Map(), d: '' };
+    const uid = PG.id;
+    SWG = !side && step ? (step === 1 ? 7 : -7) : 0;
     let s = '';
     if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" width="400" height="460" preserveAspectRatio="xMidYMid slice"/>` : (BG[L.bg] || BG.bg_stream);
     if (L.pet && PET[L.pet] && G.hasArt(L.pet)) s += artImg(L.pet, PET_ART[L.pet]);
     else if (L.pet && PET[L.pet]) s += OLDG(PET[L.pet].replace('IMG', G.IMG));
     s += '<ellipse cx="200" cy="436" rx="70" ry="9" fill="#000" opacity=".08"/>';
-    const hairArt = G.hasArt('hair_' + (HAIRS[L.hair] ? L.hair : 'short'));
+    const hairArt = G.hasArt('hair_' + hn);
     s += hairArt ? '<g transform="translate(200 440) scale(.88) translate(-200 -440)">' : '<g>';
-    if (hair.b && !hairArt) s += hair.b(k.hc);
-    s += armSkin(k);
-    if (full) s += legs(k, full - 10);
-    else s += (BOT[L.bot] || BOT.bot_jeans)(k);
-    s += (SHOE[L.shoe] || SHOE.shoe_sneaker)();
-    s += `<rect x="185" y="214" width="30" height="42" rx="10" fill="${F(dk(k.sk, .04))}"/><ellipse cx="200" cy="226" rx="15" ry="7" fill="${dk(k.sk, .14)}" opacity=".55"/>`;
-    s += back ? TOPB[top](k) : TOP[top](k);
-    if (L.bot === 'bot_overall' && !full) s += back ? OVERALL_B : OVERALL;
+    let hand = HAND_R;
+    if (side) { const r = sideBody(L, k, step, uid); s += r.s; hand = r.hand; }
+    else {
+      if (hair.b && !hairArt) s += hair.b(k.hc);
+      s += armSkin(k);
+      const shoes = (SHOE[L.shoe] || SHOE.shoe_sneaker)();
+      let lower = full ? legs(k, full - 10) : (BOT[L.bot] || BOT.bot_jeans)(k);
+      lower = SKIRT_OVER[L.bot] && !full ? shoes + lower : lower + shoes;
+      if (!step) s += lower;
+      else {
+        // 걷기: 한쪽 다리를 살짝 들어요
+        const sy = SKIRT_OVER[L.bot] && !full ? 404 : full || /skirt|check/.test(L.bot) ? 388 : 352, up = 9;
+        PG.d += `<clipPath id="${uid}c0"><rect x="0" y="0" width="400" height="${sy}"/></clipPath><clipPath id="${uid}c1"><rect x="0" y="${sy}" width="200" height="200"/></clipPath><clipPath id="${uid}c2"><rect x="200" y="${sy}" width="200" height="200"/></clipPath>`;
+        s += `<g clip-path="url(#${uid}c0)">${lower}</g><g transform="translate(0 ${step === 1 ? -up : 0})"><g clip-path="url(#${uid}c1)">${lower}</g></g><g transform="translate(0 ${step === 2 ? -up : 0})"><g clip-path="url(#${uid}c2)">${lower}</g></g>`;
+      }
+      s += `<rect x="185" y="214" width="30" height="42" rx="10" fill="${F(dk(k.sk, .04))}"/><ellipse cx="200" cy="226" rx="15" ry="7" fill="${dk(k.sk, .14)}" opacity=".55"/>`;
+      s += back ? TOPB[top](k) : TOP[top](k);
+      if (L.bot === 'bot_overall' && !full) s += back ? OVERALL_B : OVERALL;
+      if (SWG) { const r = SWG * Math.PI / 180, dx = HAND_R[0] - 257, dy = HAND_R[1] - 258; hand = [257 + dx * Math.cos(r) - dy * Math.sin(r), 258 + dx * Math.sin(r) + dy * Math.cos(r)]; }
+    }
     // 얼굴 (목이 보이도록 머리 전체를 조금 위로)
     s += '<g transform="translate(0 -18)">';
     {
       const [ex, ey, rx, ry] = hairArt ? [94, 200, 17, 25] : [108, 196, 15, 19], ear = x => `<ellipse cx="${x}" cy="${ey}" rx="${rx}" ry="${ry}" fill="${F(k.sk)}"/><ellipse cx="${x + (x < 200 ? 3 : -3)}" cy="${ey}" rx="${rx * .47}" ry="${ry * .52}" fill="${dk(k.sk, .07)}"/>`;
-      s += ear(side ? ex + 18 : ex) + (side ? '' : ear(400 - ex));
+      s += side ? ear(190) : ear(ex) + ear(400 - ex);
     }
-    s += `<ellipse cx="200" cy="${hairArt ? 176 : 172}" rx="${hairArt ? 96 : 88}" ry="${hairArt ? 80 : 82}" fill="${F(back ? dk(k.hc, .12) : k.sk)}"/>`;
-    if (back) s += `<g fill="none" stroke-linecap="round"><path d="M200 112 Q168 150 146 222 M200 112 Q186 170 180 244 M200 112 Q214 170 220 244 M200 112 Q232 150 254 222" stroke="${dk(k.hc, .4)}" stroke-width="4" opacity=".45"/><path d="M144 136 Q200 100 256 136" stroke="${lt(k.hc, .45)}" stroke-width="8" opacity=".3"/></g>`;
-    if (!back) s += faceT + `<g><ellipse cx="134" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="266" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/>`
+    s += `<ellipse cx="200" cy="${hairArt ? 176 : 172}" rx="${hairArt ? 96 : 88}" ry="${hairArt ? 80 : 82}" fill="${F(back && !hairArt ? dk(k.hc, .12) : k.sk)}"/>`;
+    if (back && !hairArt) s += `<g fill="none" stroke-linecap="round"><path d="M200 112 Q168 150 146 222 M200 112 Q186 170 180 244 M200 112 Q214 170 220 244 M200 112 Q232 150 254 222" stroke="${dk(k.hc, .4)}" stroke-width="4" opacity=".45"/><path d="M144 136 Q200 100 256 136" stroke="${lt(k.hc, .45)}" stroke-width="8" opacity=".3"/></g>`;
+    if (side) s += `<ellipse cx="258" cy="220" rx="14" ry="9" fill="#f59f9a" opacity=".42"/><path d="M246 170 Q258 162 272 168" fill="none" stroke="${dk(k.hc, .05)}" stroke-width="4" stroke-linecap="round" opacity=".85"/><ellipse cx="262" cy="198" rx="12" ry="14" fill="#3a2419"/><circle cx="265.5" cy="192" r="4.3" fill="#fff"/><circle cx="258" cy="205" r="1.8" fill="#fff" opacity=".7"/><ellipse cx="293" cy="211" rx="7" ry="6.5" fill="${F(k.sk)}"/><path d="M286 214 q5 4 10 0" fill="none" stroke="${dk(k.sk, .16)}" stroke-width="2.5" stroke-linecap="round"/><path d="M266 228 Q276 235 285 226" fill="none" stroke="#c9705e" stroke-width="3.6" stroke-linecap="round"/>`;
+    else if (!back) s += faceT(false) + `<g><ellipse cx="134" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/><ellipse cx="266" cy="218" rx="16" ry="10" fill="#f59f9a" opacity=".42"/>`
       + `<path d="M140 170 Q152 162 164 167 M236 167 Q248 162 260 170" fill="none" stroke="${dk(k.hc, .05)}" stroke-width="4" stroke-linecap="round" opacity=".85"/>`
       + `<ellipse cx="152" cy="196" rx="12.5" ry="14" fill="#3a2419"/><ellipse cx="248" cy="196" rx="12.5" ry="14" fill="#3a2419"/><circle cx="147.5" cy="190" r="4.5" fill="#fff"/><circle cx="243.5" cy="190" r="4.5" fill="#fff"/><circle cx="156.5" cy="203" r="2" fill="#fff" opacity=".7"/><circle cx="252.5" cy="203" r="2" fill="#fff" opacity=".7"/>`
       + `<ellipse cx="200" cy="210" rx="4.5" ry="3.5" fill="${dk(k.sk, .12)}"/><path d="M186 222 Q200 232 214 222" fill="none" stroke="#c9705e" stroke-width="3.8" stroke-linecap="round"/></g></g>`;
     if (hairArt) {
-      const hn = HAIRS[L.hair] ? L.hair : 'short', fid = PG.id + 'hf';
+      const fid = uid + 'hf', ha = HAIR_ART[hn], bk = G.hasArt('hair_' + hn + '_b') ? `hair_${hn}_b` : `hair_${hn}`;
       PG.d += hairFilter(fid, k.hc);
-      s += `<image href="${G.IMG}/art/hair_${hn}.png" x="${HAIR_ART[hn][0]}" y="${HAIR_ART[hn][1]}" width="${HAIR_ART[hn][2]}" height="${HAIR_ART[hn][3]}" filter="url(#${fid})" preserveAspectRatio="none"/>`;
+      const img = n => `<image href="${G.IMG}/art/${n}.png" x="${ha[0]}" y="${ha[1]}" width="${ha[2]}" height="${ha[3]}" filter="url(#${fid})" preserveAspectRatio="none"/>`;
+      if (side) {
+        // 뒷머리 그림을 좌우로 뒤집어 뒤통수 쪽에 두고, 얼굴 자리만 비워요
+        // 얼굴 자리: 이마부터 턱까지 둥글게 비워요
+        PG.d += `<filter id="${uid}mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter><mask id="${uid}hm" maskUnits="userSpaceOnUse" x="-40" y="-80" width="480" height="560"><rect x="-40" y="-80" width="480" height="560" fill="#fff"/><path d="M228 152 Q240 134 300 138 L420 138 L420 420 L234 420 Q218 330 218 250 Q216 182 228 152Z" fill="#000" filter="url(#${uid}mb)"/></mask>`;
+        PG.d += `<clipPath id="${uid}hh"><ellipse cx="204" cy="168" rx="104" ry="96"/></clipPath><clipPath id="${uid}hb"><path d="M214 40 H340 V176 Q300 166 262 158 Q238 156 222 174 L214 174Z"/></clipPath>`;
+        s += `<g mask="url(#${uid}hm)"><g transform="translate(394 0) scale(-1 1)">${img(bk)}</g></g>`;
+        // 앞머리: 앞모습 머리 그림의 오른쪽 앞머리를 머리 모양 안쪽에만 얹어요
+        s += `<g clip-path="url(#${uid}hh)"><g clip-path="url(#${uid}hb)"><g transform="translate(14 0)">${img('hair_' + hn)}</g></g></g>`;
+      } else s += img(back ? bk : 'hair_' + hn);
     } else s += hair.f(k.hc, !!(L.hat && HAT[L.hat]));
-    if (L.face && FACE[L.face] && !back) s += faceT + FACE[L.face] + '</g>';
-    if (L.hat && HAT[L.hat]) s += hairArt ? `<g transform="translate(200 150) scale(1.3) translate(-200 -150)">${HAT[L.hat]()}</g>` : HAT[L.hat]();
+    if (L.face && FACE[L.face] && !back) s += side ? (SIDE_FACE[L.face] || '') : faceT(false) + FACE[L.face] + '</g>';
+    if (L.hat && HAT[L.hat]) s += hairArt ? `<g transform="translate(200 150) scale(${side ? '1.2 1.3' : '1.3'}) translate(-200 -150)">${HAT[L.hat]()}</g>` : HAT[L.hat]();
     s += '</g>';
     if (L.hand && HAND[L.hand]) {
-      s += G.hasArt(L.hand) ? artImg(L.hand, HAND_ART[L.hand]) : OLDG(HAND[L.hand]);
-      s += `<ellipse cx="${HAND_R[0]}" cy="${HAND_R[1] + 2}" rx="12" ry="12" fill="${F(k.sk)}"/>`;
+      const dx = hand[0] - HAND_R[0], dy = hand[1] - HAND_R[1];
+      s += `<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">` + (G.hasArt(L.hand) ? artImg(L.hand, HAND_ART[L.hand]) : OLDG(HAND[L.hand]));
+      s += `<ellipse cx="${HAND_R[0]}" cy="${HAND_R[1] + 2}" rx="12" ry="12" fill="${F(side ? k.sk : k.sk)}"/></g>`;
     }
     s += '</g>';
-    const defs = PG.d; PG = null;
+    const defs = PG.d; PG = null; SWG = 0;
     return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '0 0 400 460'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
+  };
+  const SIDE_FACE = {
+    face_star: star(256, 224, 10, '#efc94a'),
+    face_round: '<circle cx="262" cy="198" r="25" fill="#ffffff" fill-opacity=".18" stroke="#8a5a3a" stroke-width="5"/><path d="M237 196 L196 192" stroke="#8a5a3a" stroke-width="5" stroke-linecap="round"/>',
+    face_sun: '<rect x="236" y="180" width="56" height="38" rx="14" fill="#25252b"/><path d="M236 190 L196 186" stroke="#25252b" stroke-width="6" stroke-linecap="round"/>',
+    face_heart: '<path d="M262 224 C230 204 236 174 254 176 C258 177 261 180 262 184 C263 180 266 177 270 176 C288 174 294 204 262 224Z" fill="#f7a8c6" fill-opacity=".55" stroke="#ef6fa0" stroke-width="5" stroke-linejoin="round"/><path d="M236 192 L196 188" stroke="#ef6fa0" stroke-width="5" stroke-linecap="round"/>'
   };
   G.face = (look, cls = '') => G.person(look, { view: '80 36 240 240', nobg: true, cls: 'face ' + cls });
 
