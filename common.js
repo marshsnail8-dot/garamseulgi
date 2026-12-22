@@ -213,8 +213,9 @@
   const HAND_ART = { hand_pencil: [282, 262, 36, 100], hand_book: [282, 267, 74, 96], hand_flag: [280, 187, 112, 132], hand_ice: [276, 235, 58, 92], hand_ball: [296, 293, 78, 78], hand_balloon: [270, 145, 84, 148], hand_wand: [276, 207, 56, 112] };
   // [손잡이 x비율, 손잡이 y비율, 높이, 가로/세로]
   const HAND_GRIP = { hand_pencil: [.5, .62, 104, 155 / 429], hand_book: [.12, .6, 92, 320 / 415], hand_flag: [.1, .84, 150, 338 / 396], hand_ice: [.5, .78, 100, 276 / 432],
-    hand_ball: [.2, .42, 74, 1], hand_balloon: [.22, .99, 210, 254 / 440], hand_wand: [.5, .8, 118, 226 / 439] };
-  G.HAND_GRIP = HAND_GRIP; G.HAND_FRONT = false;
+    hand_ball: [.2, .42, 74, 1], hand_balloon: [.51, .99, 210, 254 / 440], hand_wand: [.5, .8, 118, 226 / 439] };
+  G.HAND_GRIP = HAND_GRIP; G.HAND_FRONT = true; G.FINGER_Y = 0;
+  const FINGER = { hand_ball: 0 };   // 물건마다 손가락이 물건을 덮기 시작하는 높이 (0이면 손가락을 덮지 않아요)
   const PET_ART = { pet_chick: [8, 340, 98, 116], pet_snail: [0, 342, 126, 116], pet_puppy: [4, 340, 108, 118], pet_cat: [8, 338, 98, 120] };
   const OLDG = s => `<g stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
   const HAND = {
@@ -363,10 +364,11 @@
     const handItem = (hx, hy, view) => {
       if (!L.hand || !HAND[L.hand]) return '';
       let g = HAND_GRIP[L.hand];
-      if (g && view === 's' && L.hand === 'hand_balloon') g = [1 - g[0], g[1], g[2], g[3]];   // 옆모습: 풍선이 얼굴을 가리지 않게 뒤쪽으로
+      // 풍선: 줄 끝을 손에 두고, 얼굴을 가리지 않게 바깥쪽으로 기울여요
+      const tilt = L.hand === 'hand_balloon' ? (view === 's' ? -34 : 30) : 0;
       if (!g || !G.hasArt(L.hand)) return `<g transform="translate(${hx} ${hy}) scale(.88) translate(${-HAND_R[0]} ${-HAND_R[1]})">${OLDG(HAND[L.hand])}</g>`;
       const [gx, gy, h, asp] = g, w = h * asp;
-      return `<image href="${G.IMG}/art/${L.hand}.png" x="${(hx - gx * w).toFixed(1)}" y="${(hy - gy * h).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" preserveAspectRatio="none"/>`;
+      return `<image href="${G.IMG}/art/${L.hand}.png" x="${(hx - gx * w).toFixed(1)}" y="${(hy - gy * h).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" preserveAspectRatio="none"${tilt ? ` transform="rotate(${tilt} ${hx} ${hy})"` : ''}/>`;
     };
     let s = '';
     if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" x="-13" y="-30" width="426" height="490" preserveAspectRatio="xMidYMid slice"/>` : `<g transform="translate(-13 -30) scale(1.065)">${BG[L.bg] || BG.bg_stream}</g>`;
@@ -403,11 +405,20 @@
       s += v === 's' ? low : lift(low, 384);
       s += sb(top, v);
       if (over && !(v === 'f' && top === 'top_dress')) s += sb(bot, lv);
-      const itemFront = opt.handMode ? opt.handMode === 'B' : G.HAND_FRONT;
-      const HI = v !== 'b' ? handItem(H[0], H[1], v) : '';
-      if (!itemFront) s += HI;
+            const HI = v !== 'b' ? handItem(H[0], H[1], v) : '';
+      const hm = opt.handMode || (G.HAND_FRONT ? 'C' : 'A');
+      if (hm === 'A') s += HI;
       s += sb(top, 'sk_' + v, SK);
-      if (itemFront) s += HI;
+      if (hm !== 'A' && HI) {
+        s += HI;
+        // 물건을 손 앞에 그린 뒤, 손가락 끝만 물건 위에 다시 그려서 감싸 쥔 것처럼 보이게 해요
+        if (hm === 'C' && FINGER[L.hand] !== 0) {
+          const fy = H[1] + (opt.fy != null ? opt.fy : (FINGER[L.hand] != null ? FINGER[L.hand] : G.FINGER_Y));
+          const mw = v === 's' ? 15 : 24;
+          defs += `<linearGradient id="${uid}fgg" x1="0" y1="${fy}" x2="0" y2="${fy + 9}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="${uid}fg" maskUnits="userSpaceOnUse" x="${H[0] - mw}" y="${fy}" width="${2 * mw}" height="60"><rect x="${H[0] - mw}" y="${fy}" width="${2 * mw}" height="60" fill="url(#${uid}fgg)"/></mask>`;
+          s += `<g mask="url(#${uid}fg)">${sb(top, 'sk_' + v, SK)}</g>`;
+        }
+      }
       s += sb('hair_' + hn, v, HF);
       if (v !== 'b' && L.face) s += sb(L.face, v);
       if (L.hat) s += sb(L.hat, v);
