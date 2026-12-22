@@ -211,6 +211,10 @@
 
   /* 손에 드는 물건, 단짝: Gemini 그림이 있으면 그 그림 [x, y, 너비, 높이] */
   const HAND_ART = { hand_pencil: [282, 262, 36, 100], hand_book: [282, 267, 74, 96], hand_flag: [280, 187, 112, 132], hand_ice: [276, 235, 58, 92], hand_ball: [296, 293, 78, 78], hand_balloon: [270, 145, 84, 148], hand_wand: [276, 207, 56, 112] };
+  // [손잡이 x비율, 손잡이 y비율, 높이, 가로/세로]
+  const HAND_GRIP = { hand_pencil: [.5, .62, 104, 155 / 429], hand_book: [.12, .6, 92, 320 / 415], hand_flag: [.1, .84, 150, 338 / 396], hand_ice: [.5, .78, 100, 276 / 432],
+    hand_ball: [.2, .42, 74, 1], hand_balloon: [.22, .99, 210, 254 / 440], hand_wand: [.5, .8, 118, 226 / 439] };
+  G.HAND_GRIP = HAND_GRIP; G.HAND_FRONT = false;
   const PET_ART = { pet_chick: [8, 340, 98, 116], pet_snail: [0, 342, 126, 116], pet_puppy: [4, 340, 108, 118], pet_cat: [8, 338, 98, 120] };
   const OLDG = s => `<g stroke="${O}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
   const HAND = {
@@ -355,9 +359,17 @@
       defs += `<clipPath id="${uid}c0"><rect x="-50" y="-100" width="500" height="${sy + 100}"/></clipPath><clipPath id="${uid}c1"><rect x="-50" y="${sy}" width="250" height="300"/></clipPath><clipPath id="${uid}c2"><rect x="200" y="${sy}" width="250" height="300"/></clipPath>`;
       return `<g clip-path="url(#${uid}c0)">${lower}</g><g transform="translate(0 ${step === 1 ? -8 : 0})"><g clip-path="url(#${uid}c1)">${lower}</g></g><g transform="translate(0 ${step === 2 ? -8 : 0})"><g clip-path="url(#${uid}c2)">${lower}</g></g>`;
     };
-    const handItem = (hx, hy) => L.hand && HAND[L.hand] ? `<g transform="translate(${hx} ${hy}) scale(.88) translate(${-HAND_R[0]} ${-HAND_R[1]})">` + (G.hasArt(L.hand) ? artImg(L.hand, HAND_ART[L.hand]) : OLDG(HAND[L.hand])) + '</g>' : '';
+    // 손에 든 물건: 그림마다 손잡이 자리(gx, gy: 그림 안 비율)와 높이(h)를 정해 손 위치에 맞춰요
+    const handItem = (hx, hy, view) => {
+      if (!L.hand || !HAND[L.hand]) return '';
+      let g = HAND_GRIP[L.hand];
+      if (g && view === 's' && L.hand === 'hand_balloon') g = [1 - g[0], g[1], g[2], g[3]];   // 옆모습: 풍선이 얼굴을 가리지 않게 뒤쪽으로
+      if (!g || !G.hasArt(L.hand)) return `<g transform="translate(${hx} ${hy}) scale(.88) translate(${-HAND_R[0]} ${-HAND_R[1]})">${OLDG(HAND[L.hand])}</g>`;
+      const [gx, gy, h, asp] = g, w = h * asp;
+      return `<image href="${G.IMG}/art/${L.hand}.png" x="${(hx - gx * w).toFixed(1)}" y="${(hy - gy * h).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" preserveAspectRatio="none"/>`;
+    };
     let s = '';
-    if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" width="400" height="460" preserveAspectRatio="xMidYMid slice"/>` : (BG[L.bg] || BG.bg_stream);
+    if (!opt.nobg) s += G.hasArt(L.bg) ? `<image href="${G.IMG}/art/${L.bg}.png" x="-13" y="-30" width="426" height="490" preserveAspectRatio="xMidYMid slice"/>` : `<g transform="translate(-13 -30) scale(1.065)">${BG[L.bg] || BG.bg_stream}</g>`;
     if (L.pet && PET[L.pet] && G.hasArt(L.pet)) s += artImg(L.pet, PET_ART[L.pet]);
     s += '<ellipse cx="200" cy="441" rx="66" ry="8" fill="#000" opacity=".08"/>';
     const sv = dir === 'back' ? 'b' : dir === 'side' ? 's' : 'f';
@@ -381,8 +393,8 @@
       // Gemini 앞·옆·뒷모습 조각 (sb_*.png)
       const v = sv, lv = v === 's' && step ? 'w' : v;
       const over = bot === 'bot_overall' || (v === 'f' && bot === 'bot_hanbok_f'), feet = !!FEET_IN[bot];
-      const H = (SBM()._hand || {})[v] || [200, 340];
-      if (v === 'b') s += handItem(H[0] - 6, H[1]);
+      const H0 = (SBM()._hand || {})[v] || [200, 340], HO = { f: [4, -7], s: [0, -8], b: [2, -7] }[v], H = [H0[0] + HO[0], H0[1] + HO[1]];
+      if (v === 'b') s += handItem(H[0], H[1]);
       s += sb('body', 'sk_' + v, SK) + sb('hair_' + hn, 'k_' + v, SK) + (v !== 'b' ? sb('body', 'ft_' + v) : '');
       let low = sb(bot, 'sk_' + lv, SK);
       if (!over && !feet) low += sb(bot, lv);
@@ -391,14 +403,17 @@
       s += v === 's' ? low : lift(low, 384);
       s += sb(top, v);
       if (over && !(v === 'f' && top === 'top_dress')) s += sb(bot, lv);
-      if (v === 'f') s += handItem(H[0] - 8, H[1] - 4);
+      const itemFront = opt.handMode ? opt.handMode === 'B' : G.HAND_FRONT;
+      const HI = v !== 'b' ? handItem(H[0], H[1], v) : '';
+      if (!itemFront) s += HI;
       s += sb(top, 'sk_' + v, SK);
-      if (v === 's') s += handItem(H[0] + 4, H[1] - 6);
+      if (itemFront) s += HI;
       s += sb('hair_' + hn, v, HF);
       if (v !== 'b' && L.face) s += sb(L.face, v);
       if (L.hat) s += sb(L.hat, v);
     }
-    return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '0 0 400 460'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
+    // 모자 윗부분이 잘리지 않도록 위쪽에 여유를 둬요 (가로세로 비율은 400:460 그대로)
+    return `<svg class="person ${opt.cls || ''}" viewBox="${opt.view || '-13 -30 426 490'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${G.esc(opt.label || '캐릭터')}"><defs>${defs}</defs>${s}</svg>`;
   };
 
   G.person = (look = {}, opt = {}) => {

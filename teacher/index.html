@@ -227,7 +227,7 @@ function stockTView() {
       <td style="white-space:nowrap">${[1, 2, 3, 4, 5].map(n => `<button class="sm ${td && td.score === n ? '' : 'ghost'}" data-act="stScoreT" data-v="${esc(s.id)}" data-sc="${n}" title="${SCORE_T[n]}">${n}</button>`).join(' ')}</td>
       <td style="white-space:nowrap"><input id="sp_${esc(s.id)}" type="number" min="1" value="${s.price}" style="width:70px" aria-label="${esc(s.name)} 주가"><button class="sm" data-act="stPrice" data-v="${esc(s.id)}">정하기</button></td></tr>`; }).join('')}
   </tbody></table></div></div>
-  <div class="card" style="margin-top:18px"><h3>종목 관리</h3><p class="small mute">종목마다 학급 일과 점수를 매길 직업을 연결해요. 그 직업을 맡은 친구가 학생 화면에서 점수를 매겨요.</p>
+  <div class="card" style="margin-top:18px"><h3>종목 관리</h3><p class="small mute">종목마다 학급 일과 점수를 매길 직업을 연결해요. 그 직업을 맡은 친구가 학생 화면에서 점수를 매겨요. 종목을 <b>빼고 저장</b>하면 그 주식을 가진 학생에게 지금 주가로 꿈을 돌려줘요. 잠시 쉬게 하려면 「사용」을 끄세요.</p>
     <div class="scroll"><table class="edit-rows" id="stRows"><thead><tr><th>이름</th><th>아이콘</th><th>연결된 학급 일 (질문)</th><th>설명</th><th>점수 매기는 직업</th><th>주가</th><th>사용</th><th></th></tr></thead><tbody>
     ${T.stDraft.map((s, k) => `<tr data-i="${k}"><td><input data-f="name" value="${esc(s.name)}" maxlength="20" aria-label="이름"></td>
       <td><select data-f="icon" aria-label="아이콘">${G.ICON_KEYS.map(x => `<option ${s.icon === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
@@ -778,7 +778,15 @@ document.addEventListener('click', e => {
     case 'stPrice': act(b, async () => { await tcall('tstockPrice', { st: v, price: Number($('#sp_' + v).value) }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); toast('주가를 정했어요.'); }); break;
     case 'stAdd': readTSt(); T.stDraft.push({ name: '', icon: 'coin', link: '', desc: '', job: '', price: 10, use: true }); T.force = true; render(); break;
     case 'stDel': readTSt(); T.stDraft.splice(Number(v), 1); T.force = true; render(); break;
-    case 'stSave': readTSt(); act(b, async () => { await tcall('tstocks', { list: T.stDraft }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); toast('종목을 저장했어요.'); }); break;
+    case 'stSave': {
+      readTSt();
+      const keep = T.stDraft.filter(x => String(x.name || '').trim()).map(x => x.id), gone = T.e.stock.list.filter(s => !keep.includes(s.id));
+      const holders = gone.map(st => ({ st, n: Object.values(T.e.stock.hold).filter(H => H.some(h => h.st === st.id && h.qty > 0)).length })).filter(x => x.n);
+      const save = () => act(b, async () => { const r = await tcall('tstocks', { list: T.stDraft }); T.e = await tcall('tecon'); T.stDraft = null; T.force = true; render(); toast(r.settled && r.settled.length ? `종목을 정리했어요. ${r.settled.length}건, 학생들에게 꿈을 돌려줬어요.` : '종목을 저장했어요.'); });
+      if (holders.length) G.confirm('종목을 정리할까요?', holders.map(x => `<b>${esc(x.st.name)}</b>을(를) 가진 학생 ${x.n}명`).join(', ') + '에게 <b>지금 주가</b>로 꿈을 돌려주고 종목을 없애요. 되돌릴 수 없어요.<br><span class="small mute">잠시 쉬게 하려면 지우지 말고 「사용」 칸을 끄세요. 그러면 가진 주식이 그대로 남아요.</span>', '정리하기').then(ok => ok && save());
+      else save();
+      break;
+    }
     case 'cRet': act(b, async () => { const r = await tcall('cafeReturn', { id: v }); T.e.cafe = r.cafe; T.force = true; render(); }); break;
     case 'cResv': act(b, async () => { const r = await tcall('cafeResv', { id: v, status: b.dataset.s }); T.e.cafe = r.cafe; T.force = true; render(); }); break;
     case 'cSlots': act(b, async () => { const r = await tcall('tcfg', { cfg: { '보드시간': $('#cSlots').value } }); D().cfg = r.cfg; T.e = await tcall('tecon'); T.force = true; render(); toast('저장했어요.'); }); break;

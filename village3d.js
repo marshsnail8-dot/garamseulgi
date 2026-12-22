@@ -448,7 +448,7 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     if (p.kind === 'board') { const w = 5.6; return { e, x: p.x, zf: p.z + .45, w, h: w * e.asp }; }
     const w = p.w * 1.32; return { e, x: p.x, zf: p.z + p.d / 2, w, h: w * e.asp };
   }
-  const PH = 2.7, PW = PH * 400 / 460;
+  const PH = 2.7 * 490 / 460, PW = PH * 400 / 460;   // 캐릭터 그림 위쪽 여유(모자)만큼 카드도 키워요
   let LAST = { places: {}, house: null };
   function drawCard(c) {
     gl.bindTexture(gl.TEXTURE_2D, c.e.t);
