@@ -114,6 +114,8 @@
 .swatches{display:flex;gap:10px;flex-wrap:wrap}
 .swatches button{width:46px;height:46px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 3px rgba(0,0,0,.12)}
 .swatches button[aria-pressed=true]{outline:4px solid var(--coral);outline-offset:2px}
+.roofcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.roofpic{width:120px;flex:0 0 auto}.roofpic img{width:100%;height:auto}
 
 /* 문구점 */
 .goods{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
@@ -277,7 +279,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (S.pending) re
 function after() {
   const v3 = document.getElementById('v3');
   if (v3 && S.st) {
-    const houses = S.st.cls.slice().sort((a, b) => a.no - b.no).map(s => ({ id: s.id, name: s.name, me: s.id === S.st.me.id }));
+    const houses = S.st.cls.slice().sort((a, b) => a.no - b.no).map(s => ({ id: s.id, name: s.name, me: s.id === S.st.me.id, roof: s.roof }));
     const ok = V3.mount(v3, {
       look: S.st.me.look, houses, pos: G.store.get('garam_pos3'),
       onNear: lbl => { const p = document.getElementById('v3prompt'); if (!p) return; p.hidden = !lbl; if (lbl) p.querySelector('span').textContent = lbl; },
@@ -436,10 +438,16 @@ function houseView() {
         <div class="two" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:12px">
           ${['wall', 'floor'].map(c => `<div><h3>${c === 'wall' ? '벽지' : '바닥'}</h3><div class="inv">${(data().shop || []).filter(i => i.c === c && owns(i.id)).map(i => `<button data-act="setSurface" data-c="${c}" data-v="${esc(i.id)}" aria-pressed="${h[c] === i.id}" style="${h[c] === i.id ? 'border-color:var(--coral)' : ''}">${G.swatchSvg(c, i.id)}<span>${esc(i.n)}</span></button>`).join('')}</div></div>`).join('')}
         </div>`
-      : `<p class="mute small" style="text-align:center;margin:10px 0 0">가구를 누르거나 「가구 옮기기 · 꾸미기」를 누르면 가구 자리를 바꿀 수 있어요.</p><div class="tools"><button data-act="editStart">가구 옮기기 · 꾸미기</button><a class="btn ghost" href="#furniture" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)">가구점 가기</a></div>`}`;
+      : `<p class="mute small" style="text-align:center;margin:10px 0 0">가구를 누르거나 「가구 옮기기 · 꾸미기」를 누르면 가구 자리를 바꿀 수 있어요.</p><div class="tools"><button data-act="editStart">가구 옮기기 · 꾸미기</button><a class="btn ghost" href="#furniture" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)">가구점 가기</a></div>${roofCard()}`}`;
   } else if (S.houseTab === 'closet') body = closetView();
   else body = `<p class="mute">친구를 누르면 친구네 집에 놀러 가요.</p><div class="neighbors">${S.st.cls.filter(s => s.id !== me.id).map(s => `<button data-friend="${esc(s.id)}">${face(s.look)}<b class="jua">${esc(s.name)}</b><span class="small mute">${s.no}번</span></button>`).join('')}</div>`;
   return `<section class="band"><div class="wrap">${head('house', `${esc(me.name)}네 집`, '가구와 벽지로 내 방을 꾸미고, 옷장에서 옷을 갈아입어요.')}${tabs}${body}</div></section>`;
+}
+function roofCard() {
+  const mine = S.st.cls.find(x => x.id === S.st.me.id)?.roof || 'teal', price = Number(data().cfg?.['지붕색가격'] ?? 3);
+  return `<div class="card roofcard"><div class="roofpic">${G.art(G.roofArt(mine), '', '우리 집')}</div><div style="flex:1 1 260px"><h3 style="margin:0 0 4px">지붕 색 바꾸기</h3>
+    <p class="small mute" style="margin:0 0 10px">마을에 있는 우리 집 지붕 색이 바뀌어요. ${price ? `한 번 칠할 때마다 꿈 ${price}개를 가구점에 내요.` : '무료예요.'}</p>
+    <div class="swatches" role="group" aria-label="지붕 색">${G.ROOFS.map(([k, n, c]) => `<button data-act="roof" data-v="${k}" aria-pressed="${mine === k}" aria-label="${n}" title="${n}" style="background:${c}"></button>`).join('')}</div></div></div>`;
 }
 function visitView() {
   if (!S.visitData) return '<div class="loading"><img src="img/logo.png" alt="">친구네 집으로 가는 중…</div>';
@@ -916,7 +924,7 @@ async function loadState(quiet) {
   try {
     const st = await call('state', S.creds);
     const lookChanged = !S.st || JSON.stringify(S.st.me.look) !== JSON.stringify(st.me.look);
-    S.st = st; if (lookChanged) { S.draft = null; if (window.V3) V3.setLook(st.me.look); }
+    S.st = st; G.ROOF = (st.cls || []).find(x => x.id === st.me.id)?.roof || ''; if (lookChanged) { S.draft = null; if (window.V3) V3.setLook(st.me.look); }
     if (!(quiet && (S.edit || S.fish !== 'idle' || S.route === 'map'))) render(); else renderTop();
   } catch (e) {
     if (/번호나 비밀번호|여러 번/.test(e.message)) { S.creds = null; S.st = null; G.store.del('garam_me'); render(); }
@@ -1044,6 +1052,11 @@ document.addEventListener('click', e => {
     case 'homeCat': S.homeCat = v; S.homeTry = null; render(); break;
     case 'homeTry': S.homeTry = S.homeTry === v ? null : v; render(); break;
     case 'sc': act(b, () => G.SC.click(b, async p => { const r = await call('schoolSave', { ...S.creds, ...p }); S.school = r.school; S.force = true; render(); return r; }, () => { S.force = true; render(); })); break;
+    case 'roof': {
+      const price = Number(data().cfg?.['지붕색가격'] ?? 3), n = G.ROOFS.find(x => x[0] === v)?.[1] || '';
+      G.confirm(`지붕을 ${n}으로 칠할까요?`, price ? `꿈 ${price}개를 내요.` : '무료예요.', '칠할게요').then(ok => ok && act(b, async () => { const r = await call('setRoof', { ...S.creds, roof: v }); S.st.me = r.me; S.st.cls = r.cls; G.ROOF = v; S.force = true; render(); renderTop(); toast(`지붕을 ${n}으로 칠했어요!`); }));
+      break;
+    }
     case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); break;
     case 'mRefresh': act(b, () => loadMeet()); break;
     case 'minOpen': S.minOpen = S.minOpen === v ? null : v; break;

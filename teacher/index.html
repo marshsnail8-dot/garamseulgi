@@ -723,6 +723,7 @@ function settingsView() {
           <div><label for="cTree">하루 나무 흔들기</label><input id="cTree" type="number" min="0" value="${c['나무횟수']}"></div>
           <div><label for="cFish">하루 낚시</label><input id="cFish" type="number" min="0" value="${c['낚시횟수']}"></div>
           <div><label for="cPosts">하루 게시글</label><input id="cPosts" type="number" min="0" value="${c['게시글횟수']}"></div>
+          <div><label for="cRoof">지붕 색칠 값 (꿈)</label><input id="cRoof" type="number" min="0" value="${c['지붕색가격'] ?? 3}"></div>
         </div>
         <label class="inline" style="margin-top:12px"><input type="checkbox" id="cApprove" ${c['게시판승인'] === 'O' ? 'checked' : ''}> 게시판 글은 선생님이 보이기를 눌러야 보이게 하기</label>
         <div class="row end"><button class="coral" data-act="cfgSave">저장</button></div>
@@ -955,7 +956,7 @@ document.addEventListener('click', e => {
     case 'cGameDel': G.confirm('게임을 뺄까요?', '목록에서 이 게임을 빼요.', '뺄게요').then(ok => ok && act(null, async () => { const r = await tcall('cafeGameDel', { id: v }); T.e.cafe = r.cafe; T.force = true; render(); })); break;
 
     case 'cfgSave': {
-      const cfg = { '마을이름': $('#cName').value, '학급': $('#cClass').value, '교사이름': $('#cT').value, '생활목표': $('#cGoal').value, '알림': $('#cNote').value, '세금': Number($('#cTax').value), '대체수당': Number($('#cCover').value), '대체1': $('#cSub1').value, '대체2': $('#cSub2').value, '나무횟수': Number($('#cTree').value), '낚시횟수': Number($('#cFish').value), '게시글횟수': Number($('#cPosts').value), '게시판승인': $('#cApprove').checked ? 'O' : '' };
+      const cfg = { '마을이름': $('#cName').value, '학급': $('#cClass').value, '교사이름': $('#cT').value, '생활목표': $('#cGoal').value, '알림': $('#cNote').value, '세금': Number($('#cTax').value), '대체수당': Number($('#cCover').value), '대체1': $('#cSub1').value, '대체2': $('#cSub2').value, '나무횟수': Number($('#cTree').value), '낚시횟수': Number($('#cFish').value), '게시글횟수': Number($('#cPosts').value), '지붕색가격': Number($('#cRoof').value), '게시판승인': $('#cApprove').checked ? 'O' : '' };
       act(b, async () => { const r = await tcall('tcfg', { cfg }); D().cfg = r.cfg; T.force = true; render(); toast('저장했어요.'); });
       break;
     }

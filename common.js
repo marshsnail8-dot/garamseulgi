@@ -566,7 +566,10 @@
     <ellipse cx="60" cy="88" rx="16" ry="7" fill="#7cc06a"/><path d="M190 40 q6 -30 2 -36 M198 44 q10 -24 12 -30" fill="none" stroke="#5d8f2e" stroke-width="5"/>
   </g></svg>`;
   G.placeSvg = pl => pl.id === 'board' ? boardSvg : pl.id === 'tree' ? treeSvg : pl.id === 'pond' ? pondSvg : bld(pl);
-  G.placeArt = pl => G.art('b_' + pl.id, G.placeSvg(pl), pl.name);
+  G.ROOFS = [['teal', '청록', '#79c3bd'], ['red', '빨강', '#d9453d'], ['pink', '분홍', '#e1739d'], ['orange', '주황', '#ec8a2c'], ['yellow', '노랑', '#ecc93d'], ['green', '초록', '#4fae4a'], ['blue', '파랑', '#3f80d0'], ['purple', '보라', '#8a5cc4'], ['brown', '갈색', '#80583a'], ['gray', '회색', '#8c929b']];
+  G.roofArt = roof => roof && roof !== 'teal' && G.hasArt('b_house_' + roof) ? 'b_house_' + roof : 'b_house';
+  G.ROOF = '';   // 학생 사이트: 내 지붕 색 (2D 지도의 「우리 집」)
+  G.placeArt = pl => G.art(pl.id === 'house' ? G.roofArt(G.ROOF) : 'b_' + pl.id, G.placeSvg(pl), pl.name);
   const PATHS = `<g stroke="#ecd9a6" stroke-width="44" stroke-linecap="round" fill="none">
       <path d="M600 420 V250"/><path d="M600 420 Q440 380 300 285"/><path d="M600 420 Q760 380 900 285"/><path d="M600 420 Q380 450 170 490"/><path d="M600 420 Q820 450 1030 490"/>
       <path d="M600 420 Q470 520 365 605"/><path d="M600 420 Q730 520 835 605"/><path d="M600 420 V705"/><path d="M600 420 Q320 600 140 700"/><path d="M600 420 Q860 600 1030 690"/><path d="M600 420 Q360 330 115 280"/><path d="M600 420 Q840 330 1100 280"/><path d="M835 605 Q838 690 842 770"/><path d="M365 605 Q362 690 358 770"/>

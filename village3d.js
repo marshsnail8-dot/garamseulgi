@@ -475,7 +475,7 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
     const sh = [], cards = [], flats = [];
     LAST = { places: {}, house: null };
     PLACES.forEach(p => { if (!hasArt('b_' + p.id)) return; const c = placeCard(p); LAST.places[p.id] = c; if (c.e.t) (c.flat ? flats : cards).push(c); });
-    if (hasArt('b_house')) { const e = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e.asp }; if (e.t) (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
+    if (hasArt('b_house')) { const e0 = artTex('b_house'); LAST.house = { w: 6.4, h: 6.4 * e0.asp }; (opts.houses || []).forEach((h, i) => { const s = houseSpot(i); if (Math.abs(s.z - P.z) > 40) return; let e = artTex(G.roofArt(h.roof)); if (!e.t) e = e0; if (e.t) cards.push({ e, x: s.x, zf: s.z + 2, w: 6.4, h: 6.4 * e.asp }); }); }
     const person = (lk, o) => {
       const paper = G.hasLayers && G.hasLayers() && !(G.hasSide && G.hasSide());
       let st = !paper && o.moving ? [1, 0, 2, 0][Math.floor(o.walkT * 7) % 4] : 0;
