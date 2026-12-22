@@ -153,3 +153,11 @@ b.plus{color:var(--good)} b.minus{color:var(--bad)}
 .mins h4{margin:16px 0 4px;color:var(--moss)}
 .mins ul{margin:4px 0;padding-left:22px}
 .mincard{margin-bottom:12px}
+/* ───── 학교 ───── */
+.scgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin:12px 0}
+.scgrid label{display:flex;flex-direction:column;gap:4px;font-size:15px;background:var(--soft);border-radius:12px;padding:8px 10px;margin:0}
+.scgrid.checks label{flex-direction:row;align-items:center;gap:8px}
+.scgrid.checks input{width:22px;height:22px;min-height:0}
+.scgrid input,.scgrid select{min-height:40px}
+.big{font-size:20px}
+.postrow{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}

@@ -54,6 +54,7 @@
 
   /* ───── 직업 아이콘 ───── */
   const IC = {
+    school: '<path d="M3 21h18"/><path d="M5 21V10l7-4 7 4v11"/><path d="M10 21v-5h4v5"/><path d="M12 6V2l4 1.5L12 5"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
     chart: '<path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-6"/><path d="M14 8h4v4"/>',
     cup: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
@@ -535,7 +536,8 @@
     { id: 'pond', name: '낚시 연못', x: 1065, y: 720, w: 200, go: 'play', tab: 'fish' },
     { id: 'lotto', name: '복권방', x: 108, y: 266, w: 145, go: 'lotto', wall: '#fff3c8', roof: '#e8463d', ic: 'ticket' },
     { id: 'stock', name: '증권거래소', x: 1105, y: 266, w: 150, go: 'stock', wall: '#eef2f7', roof: '#2f4a7a', ic: 'chart', tri: 1 },
-    { id: 'cafe', name: '보드카페', x: 842, y: 768, w: 128, go: 'cafe', wall: '#f3e3cc', roof: '#5fbfa8', ic: 'cup', tri: 1 }
+    { id: 'cafe', name: '보드카페', x: 842, y: 768, w: 128, go: 'cafe', wall: '#f3e3cc', roof: '#5fbfa8', ic: 'cup', tri: 1 },
+    { id: 'school', name: '가람슬기 학교', x: 358, y: 768, w: 140, go: 'school', wall: '#eef5e4', roof: '#c4553f', ic: 'school', tri: 1 }
   ];
   const bld = b => `<svg viewBox="0 0 200 190" class="bld"><g stroke="${O}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
     <ellipse cx="100" cy="182" rx="88" ry="8" fill="rgba(0,0,0,.18)" stroke="none"/>
@@ -567,7 +569,7 @@
   G.placeArt = pl => G.art('b_' + pl.id, G.placeSvg(pl), pl.name);
   const PATHS = `<g stroke="#ecd9a6" stroke-width="44" stroke-linecap="round" fill="none">
       <path d="M600 420 V250"/><path d="M600 420 Q440 380 300 285"/><path d="M600 420 Q760 380 900 285"/><path d="M600 420 Q380 450 170 490"/><path d="M600 420 Q820 450 1030 490"/>
-      <path d="M600 420 Q470 520 365 605"/><path d="M600 420 Q730 520 835 605"/><path d="M600 420 V705"/><path d="M600 420 Q320 600 140 700"/><path d="M600 420 Q860 600 1030 690"/><path d="M600 420 Q360 330 115 280"/><path d="M600 420 Q840 330 1100 280"/><path d="M835 605 Q838 690 842 770"/>
+      <path d="M600 420 Q470 520 365 605"/><path d="M600 420 Q730 520 835 605"/><path d="M600 420 V705"/><path d="M600 420 Q320 600 140 700"/><path d="M600 420 Q860 600 1030 690"/><path d="M600 420 Q360 330 115 280"/><path d="M600 420 Q840 330 1100 280"/><path d="M835 605 Q838 690 842 770"/><path d="M365 605 Q362 690 358 770"/>
     </g><circle cx="600" cy="430" r="96" fill="#ecd9a6"/><circle cx="600" cy="430" r="96" fill="none" stroke="#dcc58c" stroke-width="5" stroke-dasharray="14 10"/>`;
   G.mapGround = () => G.hasArt('map') ? `<img class="artimg ground" src="${G.IMG}/art/map.png" alt="" draggable="false"><svg class="ground" viewBox="0 0 1200 780" preserveAspectRatio="none" aria-hidden="true" style="opacity:.9">${PATHS}</svg>` : `<svg class="ground" viewBox="0 0 1200 780" preserveAspectRatio="none" aria-hidden="true">
     <rect width="1200" height="780" fill="#a9d27a"/>
@@ -813,5 +815,150 @@ td{min-height:26px}.kv td{height:30px}.mute{color:#9b927a}.ok{display:inline-blo
   }
 
   return { MEET_ST, MEET_TXT, KIND_T, checks, noteCard, postBox, stepper, stageBody, deptCard, minutesHtml, minutesDoc, openDoc };
+  })();
+
+  /* ───── 학교 (학생 사이트와 관리실이 같이 써요) ───── */
+  G.SC = (() => {
+    const { esc, icon } = G;
+    const st = { tab: 'mine', round: '', date: '', item: '' };
+    const TABS = [['lib', '도서관', 'book', '사서교사'], ['kor', '받아쓰기', 'pencil', '국어교사'], ['math', '수학익힘', 'math', '수학교사'], ['nut', '급식', 'bowl', '영양교사'], ['fit', '체력', 'dumbbell', '트레이너'], ['wea', '날씨', 'weather', '기상캐스터'], ['cns', '상담 일지', 'talk', '상담교사']];
+    const SKY = ['맑음', '구름 조금', '흐림', '비', '눈'], DUST = ['좋음', '보통', '나쁨', '매우 나쁨'], TOPIC = ['친구 관계', '공부', '가족', '기분', '기타'];
+    const dateIn = D => `<label class="row small" style="gap:6px">날짜 <input type="date" id="scDate" value="${esc(st.date || D.today)}" style="width:auto;min-height:40px"></label>`;
+    const day = D => st.date || D.today;
+    const stuSel = (ctx, sel = '', blank = '— 친구 고르기 —') => `<option value="">${blank}</option>` + ctx.students.map(s => `<option value="${esc(s.id)}" ${s.id === sel ? 'selected' : ''}>${s.no}번 ${esc(s.name)}</option>`).join('');
+    const nm = (ctx, id) => ctx.students.find(s => s.id === id)?.name || '';
+    const ruleTxt = R => `받아쓰기 100점 꿈 ${R.d100} · 90점 이상 꿈 ${R.d90} · 한 달에 책 ${R.bookN}권마다 꿈 ${R.bookP} · 수학익힘 ${R.hwN}번 완료마다 꿈 ${R.hwP} · 급식 ${R.mealN}번 다 먹을 때마다 꿈 ${R.mealP} · 체력 최고 기록 꿈 ${R.fitP}`;
+    function newsCards(D) {
+      const n = D.news.find(x => x.d === D.today) || {}, m = n.meal, w = n.weather;
+      return `<div class="grid2"><div class="card"><h3 style="margin-top:0">${icon('bowl')} 오늘 급식</h3>${m ? `<p class="big" style="margin:0">${esc(m.menu).replace(/,\s*/g, ' · ')}</p>${m.note ? `<p class="small mute" style="margin:6px 0 0">${esc(m.note)}</p>` : ''}` : '<p class="mute" style="margin:0">영양교사가 아직 안 올렸어요.</p>'}</div>
+        <div class="card"><h3 style="margin-top:0">${icon('weather')} 오늘 날씨</h3>${w ? `<p class="big" style="margin:0">${esc(w.sky)}${w.temp ? ` · ${esc(w.temp)}℃` : ''}</p><p style="margin:6px 0 0">미세먼지 <span class="pill ${{ '좋음': 'good', '나쁨': 'bad', '매우 나쁨': 'bad' }[w.dust] || ''}">${esc(w.dust || '-')}</span></p>${w.note ? `<p class="small mute" style="margin:6px 0 0">${esc(w.note)}</p>` : ''}` : '<p class="mute" style="margin:0">기상캐스터가 아직 안 올렸어요.</p>'}</div></div>`;
+    }
+    function mine(D) {
+      const M = D.mine; if (!M) return '';
+      const late = l => !l.back && (new Date(D.today) - new Date(l.out)) / 864e5 > 14;
+      return `${newsCards(D)}<div class="grid" style="margin-top:16px">
+        <div class="card"><h3 style="margin-top:0">${icon('pencil')} 받아쓰기</h3>${M.dict.length ? `<table><tbody>${M.dict.slice(0, 8).map(x => `<tr><td>${esc(x.round)}</td><td class="small mute">${esc(x.d.slice(5))}</td><td class="num"><b>${x.score}점</b></td></tr>`).join('')}</tbody></table>` : '<p class="mute">아직 기록이 없어요.</p>'}</div>
+        <div class="card"><h3 style="margin-top:0">${icon('math')} 수학익힘</h3><p>이번 달 완료 <b>${M.hw}번</b></p>${M.math.slice(0, 6).map(x => `<p class="small" style="margin:4px 0">${esc(x.d.slice(5))} ${esc(x.item)} <span class="pill ${x.val === '완료' ? 'good' : x.val === '안함' ? 'bad' : ''}">${esc(x.val)}</span></p>`).join('')}</div>
+        <div class="card"><h3 style="margin-top:0">${icon('book')} 독서</h3><p>이번 달 다 읽은 책 <b>${M.read}권</b></p>${M.loans.filter(l => !l.back).map(l => `<p class="small" style="margin:4px 0">빌린 책: ${esc(l.book)} (${esc(l.out.slice(5))})${late(l) ? ' <span class="pill bad">돌려줄 날이 지났어요</span>' : ''}</p>`).join('')}${M.loans.filter(l => l.back).slice(0, 5).map(l => `<p class="small mute" style="margin:4px 0">✔ ${esc(l.book)}</p>`).join('')}</div>
+        <div class="card"><h3 style="margin-top:0">${icon('bowl')} 급식</h3><p>이번 달 골고루 다 먹은 날 <b>${M.meal}일</b></p></div>
+        <div class="card"><h3 style="margin-top:0">${icon('dumbbell')} 체력</h3>${M.fit.length ? M.fit.slice(0, 8).map(x => `<p class="small" style="margin:4px 0">${esc(x.d.slice(5))} ${esc(x.item)} <b>${x.val}</b>${x.best ? ' <span class="pill sun">최고 기록!</span>' : ''}</p>`).join('') : '<p class="mute">아직 기록이 없어요.</p>'}</div>
+      </div><p class="small mute" style="margin-top:14px">${icon('coin')} 학교 상금: ${esc(ruleTxt(D.rule))}</p>`;
+    }
+    const P = {
+      lib(D, ctx) {
+        const L = D.lib, late = l => (new Date(D.today) - new Date(l.out)) / 864e5;
+        return `<div class="card"><h3 style="margin-top:0">책 빌려주기 · 다 읽은 책 기록</h3><div class="row"><select id="scSid" style="flex:1 1 160px">${stuSel(ctx)}</select><input id="scBook" maxlength="60" placeholder="책 이름" style="flex:2 1 220px">
+          <button data-act="sc" data-op="loan">빌려주기</button><button class="ghost" data-act="sc" data-op="read">다 읽은 책으로 바로 기록</button></div>
+          <p class="small mute" style="margin:8px 0 0">책을 돌려받으면 「다 읽었어요」를 눌러요. 다 읽은 책 수로 꿈 상금과 「책벌레출판」 주가가 정해져요.</p></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">빌려 간 책 (${L.loans.length}권)</h3>${L.loans.length ? `<div class="scroll"><table><thead><tr><th>친구</th><th>책</th><th>빌린 날</th><th></th></tr></thead><tbody>${L.loans.map(l => `<tr><td>${esc(nm(ctx, l.sid))}</td><td>${esc(l.book)}</td><td>${esc(l.out.slice(5))}${late(l) > 14 ? ` <span class="pill bad">${Math.floor(late(l))}일째</span>` : ''}</td>
+            <td><div class="row"><button class="sm" data-act="sc" data-op="ret" data-v="${l.id}">다 읽었어요</button><button class="ghost sm" data-act="sc" data-op="loanDel" data-v="${l.id}">지우기</button></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">빌려 간 책이 없어요.</p>'}</div>
+        <div class="grid2" style="margin-top:14px"><div class="card"><h3 style="margin-top:0">이번 달 다 읽은 책</h3>${L.counts.slice().sort((a, b) => b.n - a.n).filter(c => c.n).map(c => `<p style="margin:4px 0">${esc(nm(ctx, c.sid))} <b>${c.n}권</b></p>`).join('') || '<p class="mute">아직 없어요.</p>'}</div>
+          <div class="card"><h3 style="margin-top:0">최근 돌려받은 책</h3>${L.recent.slice(0, 12).map(l => `<p class="small" style="margin:4px 0">${esc(l.back.slice(5))} ${esc(nm(ctx, l.sid))} · ${esc(l.book)}</p>`).join('') || '<p class="mute">아직 없어요.</p>'}</div></div>`;
+      },
+      kor(D, ctx) {
+        const R = D.kor, cur = R.find(r => r.round === st.round), sc = cur ? cur.s : {};
+        const vals = Object.values(sc), avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+        return `<div class="card"><h3 style="margin-top:0">받아쓰기 점수 적기</h3><div class="row"><label class="row small" style="gap:6px">회차 <input id="scRound" value="${esc(st.round || `${R.length + 1}회`)}" maxlength="20" style="width:110px;min-height:40px"></label>${dateIn(D)}
+          ${R.length ? `<span class="small mute">지난 회차:</span>${R.slice(0, 8).map(r => `<button class="${r.round === st.round ? '' : 'ghost'} sm" data-act="sc" data-op="pickRound" data-v="${esc(r.round)}">${esc(r.round)}</button>`).join('')}<button class="ghost sm" data-act="sc" data-op="pickRound" data-v="">새 회차</button>` : ''}</div>
+          <div class="scgrid">${ctx.students.map(s => `<label>${s.no}. ${esc(s.name)}<input type="number" min="0" max="100" inputmode="numeric" data-sc-sid="${esc(s.id)}" value="${sc[s.id] ?? ''}"></label>`).join('')}</div>
+          <div class="row end"><span class="small mute" style="margin-right:auto">${cur ? `평균 ${avg}점 · ${vals.length}명` : '빈칸은 기록하지 않아요.'}</span><button data-act="sc" data-op="dict">저장하기</button></div></div>`;
+      },
+      math(D, ctx) {
+        const d = day(D), today = Object.fromEntries(D.math.filter(r => r.d === d).map(r => [r.sid, r])), item = st.item || Object.values(today)[0]?.item || '';
+        const cnt = id => D.math.filter(r => r.sid === id && r.d.slice(0, 7) === d.slice(0, 7) && r.val === '완료').length;
+        return `<div class="card"><h3 style="margin-top:0">수학익힘 숙제 검사</h3><div class="row">${dateIn(D)}<label class="row small" style="gap:6px">범위 <input id="scItem" value="${esc(item)}" maxlength="30" placeholder="예: 24~25쪽" style="width:150px;min-height:40px"></label><button class="ghost sm" data-act="sc" data-op="allDone">모두 완료</button></div>
+          <div class="scgrid">${ctx.students.map(s => `<label>${s.no}. ${esc(s.name)} <span class="small mute">이번 달 ${cnt(s.id)}번</span><select data-sc-sid="${esc(s.id)}">${['', '완료', '덜함', '안함'].map(v => `<option value="${v}" ${today[s.id]?.val === v ? 'selected' : ''}>${v || '—'}</option>`).join('')}</select></label>`).join('')}</div>
+          <div class="row end"><button data-act="sc" data-op="math">저장하기</button></div></div>`;
+      },
+      nut(D, ctx) {
+        const d = day(D), n = D.news.find(x => x.d === d)?.meal || {}, set = new Set(D.nut.eaten.filter(r => r.d === d).map(r => r.sid));
+        const cnt = Object.fromEntries(D.nut.counts.map(c => [c.sid, c.n]));
+        return `<div class="card"><h3 style="margin-top:0">급식 메뉴 알리기</h3><div class="row">${dateIn(D)}</div><label for="scMenu">메뉴 (쉼표로 나눠요)</label><input id="scMenu" maxlength="200" value="${esc(n.menu || '')}" placeholder="예: 현미밥, 미역국, 불고기, 김치">
+          <label for="scNote">한마디</label><input id="scNote" maxlength="80" value="${esc(n.note || '')}" placeholder="예: 오늘은 채소를 꼭 먹어 봐요!"><div class="row end"><button data-act="sc" data-op="menu">메뉴 올리기</button></div></div>
+        <div class="card" style="margin-top:14px"><h3 style="margin-top:0">골고루 다 먹은 친구 체크</h3><p class="small mute">다 먹은 친구 비율로 「냠냠급식」 주가가 정해져요. 결석한 친구는 빼고 생각해요.</p>
+          <div class="scgrid checks">${ctx.students.map(s => `<label><input type="checkbox" data-sc-sid="${esc(s.id)}" ${set.has(s.id) ? 'checked' : ''}> ${s.no}. ${esc(s.name)} <span class="small mute">${cnt[s.id] || 0}일</span></label>`).join('')}</div>
+          <div class="row end"><button class="ghost sm" data-act="sc" data-op="allMeal">모두 체크</button><button data-act="sc" data-op="meal">저장하기 (${set.size}명)</button></div></div>`;
+      },
+      fit(D, ctx) {
+        const d = day(D), items = [...new Set(D.fit.map(r => r.item))], item = st.item || items[0] || '줄넘기 1분';
+        const rec = Object.fromEntries(D.fit.filter(r => r.d === d && r.item === item).map(r => [r.sid, r]));
+        const best = id => { const v = D.fit.filter(r => r.sid === id && r.item === item).map(r => r.val); return v.length ? Math.max(...v) : ''; };
+        return `<div class="card"><h3 style="margin-top:0">체력 기록</h3><div class="row">${dateIn(D)}<label class="row small" style="gap:6px">종목 <input id="scItem" list="scItems" value="${esc(item)}" maxlength="20" style="width:150px;min-height:40px"></label><datalist id="scItems">${items.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+          ${items.map(x => `<button class="${x === item ? '' : 'ghost'} sm" data-act="sc" data-op="pickItem" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+          <p class="small mute">숫자가 클수록 좋은 기록으로 봐요(예: 줄넘기 횟수). 내 최고 기록을 넘으면 꿈 상금을 받고, 「튼튼체육」 주가도 올라요.</p>
+          <div class="scgrid">${ctx.students.map(s => `<label>${s.no}. ${esc(s.name)} <span class="small mute">최고 ${best(s.id)}</span>${rec[s.id]?.best ? ' <span class="pill sun">최고!</span>' : ''}<input type="number" min="0" inputmode="numeric" data-sc-sid="${esc(s.id)}" value="${rec[s.id]?.val ?? ''}"></label>`).join('')}</div>
+          <div class="row end"><button data-act="sc" data-op="fit">저장하기</button></div></div>`;
+      },
+      wea(D) {
+        const d = day(D), w = D.news.find(x => x.d === d)?.weather || {};
+        const sel = (id, L, v) => `<select id="${id}">${L.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+        return `<div class="card" style="max-width:640px"><h3 style="margin-top:0">오늘 날씨 알리기</h3><div class="row">${dateIn(D)}</div>
+          <label for="scSky">하늘</label>${sel('scSky', SKY, w.sky)}<label for="scDust">미세먼지</label>${sel('scDust', DUST, w.dust)}
+          <label for="scTemp">기온 (℃)</label><input id="scTemp" maxlength="10" value="${esc(w.temp || '')}" placeholder="예: 3"><label for="scNote">한마디</label><input id="scNote" maxlength="80" value="${esc(w.note || '')}" placeholder="예: 미세먼지가 나빠요. 창문을 닫아요.">
+          <p class="small mute">미세먼지에 따라 「맑음날씨」 주가가 정해져요.</p><div class="row end"><button data-act="sc" data-op="weather">날씨 올리기</button></div></div>
+        <div class="card" style="margin-top:14px;max-width:640px"><h3 style="margin-top:0">지난 날씨</h3>${D.news.filter(x => x.weather).map(x => `<p class="small" style="margin:4px 0">${esc(x.d.slice(5))} ${esc(x.weather.sky)} · 미세먼지 ${esc(x.weather.dust)}${x.weather.temp ? ` · ${esc(x.weather.temp)}℃` : ''}</p>`).join('') || '<p class="mute">아직 없어요.</p>'}</div>`;
+      },
+      cns(D, ctx) {
+        return `<div class="card" style="max-width:720px"><h3 style="margin-top:0">또래 상담 일지</h3><p class="small mute" style="margin-top:0">이 일지는 ${ctx.teacher ? '상담교사와 선생님' : '나와 선생님'}만 볼 수 있어요. 친구가 다치거나 위험한 이야기를 하면 일지에 쓰기 전에 <b>바로 선생님께</b> 알려요.</p>
+          ${dateIn(D)}<label for="scSid">상담한 친구 (안 적어도 돼요)</label><select id="scSid">${stuSel(ctx, '', '— 적지 않기 —')}</select>
+          <label for="scTopic">주제</label><select id="scTopic">${TOPIC.map(x => `<option>${x}</option>`).join('')}</select>
+          <label for="scMemo">어떤 이야기를 나눴나요?</label><textarea id="scMemo" rows="3" maxlength="300"></textarea><div class="row end"><button data-act="sc" data-op="counsel">일지에 적기</button></div></div>
+        <div class="card" style="margin-top:14px;max-width:720px"><h3 style="margin-top:0">${ctx.teacher ? '상담 일지 전체' : '내가 쓴 일지'}</h3>${D.cns.map(c => `<div class="postrow"><div><span class="small mute">${esc(c.d.slice(5))}</span> <span class="pill">${esc(c.topic)}</span> ${c.name ? `<b>${esc(c.name)}</b>` : ''}<br>${esc(c.memo)}${ctx.teacher ? ` <span class="small mute">— ${esc(c.by)}</span>` : ''}</div><button class="ghost sm" data-act="sc" data-op="counselDel" data-v="${c.id}">지우기</button></div>`).join('') || '<p class="mute">아직 없어요.</p>'}</div>`;
+      }
+    };
+    function view(D, ctx) {
+      const tabs = (ctx.teacher ? [] : [['mine', '내 기록', 'person']]).concat(TABS.filter(t => D.roles[t[0]]).map(t => [t[0], t[1], t[2], t[3]]));
+      if (ctx.teacher) tabs.push(['rule', '상금 설정', 'coin']);
+      if (!tabs.some(t => t[0] === st.tab)) st.tab = tabs[0][0];
+      const sub = `<div class="subtabs" role="group" aria-label="학교">${tabs.map(([k, n, ic, job]) => `<button data-act="sc" data-op="tab" data-v="${k}" aria-pressed="${st.tab === k}">${icon(ic)} ${n}${job && !ctx.teacher ? ` <span class="small">(${job})</span>` : ''}</button>`).join('')}</div>`;
+      let body = st.tab === 'mine' ? mine(D) : st.tab === 'rule' ? ruleCard(D) : P[st.tab](D, ctx);
+      return sub + body;
+    }
+    function ruleCard(D) {
+      const R = D.rule, f = (k, label, unit = '꿈') => `<label class="row small" style="gap:6px">${label} <input type="number" min="0" max="100" data-rule="${k}" value="${R[k]}" style="width:80px;min-height:40px"> ${unit}</label>`;
+      return `<div class="card" style="max-width:760px"><h3 style="margin-top:0">학교 상금 정하기</h3><p class="small mute">0으로 두면 그 상금은 주지 않아요. 상금은 기록할 때 바로 통장에 들어가요(종류: 상금).</p>
+        <div style="display:grid;gap:10px">${f('d100', '받아쓰기 100점')}${f('d90', '받아쓰기 90점 이상')}
+        <div class="row">${f('bookN', '한 달에 책', '권마다')}${f('bookP', '')}</div><div class="row">${f('hwN', '수학익힘 완료', '번마다')}${f('hwP', '')}</div>
+        <div class="row">${f('mealN', '급식 다 먹은 날', '번마다')}${f('mealP', '')}</div>${f('fitP', '체력 내 최고 기록 넘기')}</div>
+        <div class="row end"><button data-act="sc" data-op="rule">저장하기</button></div></div>
+        <div class="card" style="margin-top:14px;max-width:760px"><h3 style="margin-top:0">주가와 연결</h3><p class="small" style="margin:0">냠냠급식 ← 급식 다 먹은 친구 비율 · 책벌레출판 ← 그날 다 읽은 책 수(늦은 책 3권 넘으면 내려가요) · 튼튼체육 ← 그날 최고 기록 수 · 맑음날씨 ← 미세먼지<br><span class="mute">기록을 저장하면 그날 주가가 저절로 다시 계산돼요. 증권거래소에서 종목의 「점수 매길 직업」이 영양교사·사서교사·트레이너·기상캐스터로 되어 있어야 해요.</span></p></div>`;
+    }
+    /* 버튼 → 서버로 보낼 값 */
+    function payload(op, b) {
+      const $ = s => document.querySelector(s), d = $('#scDate')?.value || '', grab = sel => Object.fromEntries([...document.querySelectorAll(sel)].map(el => [el.dataset.scSid, el.type === 'checkbox' ? el.checked : el.value]));
+      switch (op) {
+        case 'loan': case 'read': return { op, d, sid: $('#scSid').value, book: $('#scBook').value };
+        case 'ret': case 'loanDel': case 'counselDel': return { op, id: b.dataset.v };
+        case 'dict': return { op, d, round: $('#scRound').value, scores: grab('[data-sc-sid]') };
+        case 'math': return { op, d, item: $('#scItem').value, vals: grab('[data-sc-sid]') };
+        case 'menu': return { op, d, menu: $('#scMenu').value, note: $('#scNote').value };
+        case 'meal': return { op, d, eaten: Object.entries(grab('[data-sc-sid]')).filter(([, v]) => v).map(([k]) => k) };
+        case 'fit': return { op, d, item: $('#scItem').value, vals: grab('[data-sc-sid]') };
+        case 'weather': return { op, d, sky: $('#scSky').value, dust: $('#scDust').value, temp: $('#scTemp').value, note: $('#scNote').value };
+        case 'counsel': return { op, d, sid: $('#scSid').value, topic: $('#scTopic').value, memo: $('#scMemo').value };
+      }
+      return null;
+    }
+    /* 공통 버튼 처리: send(payload) → 서버 응답, rerender() → 다시 그리기 */
+    async function click(b, send, rerender, sendRule) {
+      const op = b.dataset.op, v = b.dataset.v;
+      if (op === 'tab') { st.tab = v; st.item = ''; rerender(); return; }
+      if (op === 'pickRound') { st.round = v; rerender(); return; }
+      if (op === 'pickItem') { st.item = v; rerender(); return; }
+      if (op === 'allMeal') { document.querySelectorAll('.checks [data-sc-sid]').forEach(x => x.checked = true); return; }
+      if (op === 'allDone') { document.querySelectorAll('select[data-sc-sid]').forEach(x => x.value = '완료'); return; }
+      if (op === 'rule') { const rule = Object.fromEntries([...document.querySelectorAll('[data-rule]')].map(x => [x.dataset.rule, Number(x.value || 0)])); await sendRule(rule); G.toast('상금을 저장했어요.'); return; }
+      if (op === 'dict') st.round = document.querySelector('#scRound').value;
+      if (op === 'fit') st.item = document.querySelector('#scItem').value;
+      if (op === 'math') st.item = document.querySelector('#scItem').value;
+      const p = payload(op, b); if (!p) return;
+      if ((op === 'loanDel' || op === 'counselDel') && !(await G.confirm('지울까요?', '이 기록을 지워요.', '지우기'))) return;
+      const r = await send(p);
+      if (op === 'loan' || op === 'read') { const bk = document.querySelector('#scBook'); if (bk) bk.value = ''; }
+      if (op === 'counsel') { const mm = document.querySelector('#scMemo'); if (mm) mm.value = ''; }
+      G.toast(r.msg || { loan: '빌려줬어요.', read: '다 읽은 책으로 기록했어요.', ret: '돌려받았어요. 다 읽은 책으로 기록했어요!', menu: '급식 메뉴를 올렸어요.', weather: '날씨를 올렸어요.', counsel: '일지에 적었어요.' }[op] || '저장했어요.');
+    }
+    document.addEventListener('change', e => { if (e.target.id === 'scDate') { st.date = e.target.value; document.dispatchEvent(new CustomEvent('sc-rerender')); } });
+    return { st, view, click, newsCards };
   })();
 })();

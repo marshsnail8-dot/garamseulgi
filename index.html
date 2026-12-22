@@ -225,11 +225,11 @@ const S = {
   econ: null, lotTab: 'scratch', pick: [], lotDraft: null, cafeTab: 'book', cafeDay: 0, meet: null, minOpen: null
 };
 
-const NEED_LOGIN = ['map', 'house', 'visit', 'shop', 'furniture', 'store', 'bank', 'board', 'play', 'check', 'counsel', 'radio', 'lotto', 'stock', 'cafe'];
+const NEED_LOGIN = ['map', 'house', 'visit', 'shop', 'furniture', 'store', 'bank', 'board', 'play', 'check', 'counsel', 'radio', 'lotto', 'stock', 'cafe', 'school'];
 const ECON = ['lotto', 'stock', 'cafe'];
 const TABS = [
   ['map', '마을', 'star'], ['house', '우리 집', 'heart'], ['shop', '옷가게', 'scissors'], ['furniture', '가구점', 'box'],
-  ['store', '문구점·슈퍼', 'pencil'], ['bank', '꿈 은행', 'coin'], ['lotto', '복권방', 'ticket'], ['stock', '증권거래소', 'chart'], ['hall', '마을 관청', 'book'], ['board', '게시판', 'frame'],
+  ['store', '문구점·슈퍼', 'pencil'], ['bank', '꿈 은행', 'coin'], ['lotto', '복권방', 'ticket'], ['stock', '증권거래소', 'chart'], ['hall', '마을 관청', 'book'], ['school', '학교', 'school'], ['board', '게시판', 'frame'],
   ['play', '놀이터', 'dice'], ['cafe', '보드카페', 'cup'], ['counsel', '우체국', 'mail'], ['radio', '방송국', 'music'], ['check', '리더 검사', 'shield']
 ];
 
@@ -268,7 +268,7 @@ function render() {
   if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p>선생님, <b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 마을이 열려요.</p></div></div></section>`; return; }
   if (!S.pub && !S.st) { main.innerHTML = '<div class="loading"><img src="img/logo.png" alt="">마을로 가는 중…</div>'; return; }
   if (!S.st && NEED_LOGIN.includes(S.route)) { main.innerHTML = loginView(S.route === 'map' ? '' : '이 곳은 로그인한 뒤에 들어갈 수 있어요.'); return; }
-  const f = { map: mapView, house: houseView, visit: visitView, shop: shopView, furniture: furnitureView, store: storeView, bank: bankView, hall: hallView, board: boardView, play: playView, check: checkView, counsel: counselView, radio: radioView, lotto: lottoView, stock: stockView, cafe: cafeView }[S.route] || mapView;
+  const f = { map: mapView, house: houseView, visit: visitView, shop: shopView, furniture: furnitureView, store: storeView, bank: bankView, hall: hallView, board: boardView, play: playView, check: checkView, counsel: counselView, radio: radioView, lotto: lottoView, stock: stockView, cafe: cafeView, school: schoolView }[S.route] || mapView;
   main.innerHTML = f();
   after();
 }
@@ -615,6 +615,19 @@ function minutesBody() {
   return L.length ? `<div style="max-width:900px">${L.map(x => `<details class="card mincard" ${S.minOpen === x.id ? 'open' : ''}><summary data-act="minOpen" data-v="${x.id}"><span class="pill ${x.kind === '학급' ? 'sun' : ''}">${x.kind === '학급' ? '학급회의' : esc(dn(x.did) || '부서')}</span> <b>${esc(x.title)}</b> <span class="small mute">${esc(x.d)}</span></summary>${minutesHtml(x)}<div class="row end"><button class="ghost sm" data-act="minDoc" data-v="${x.id}">${icon('book')} 문서로 보기 · 인쇄</button></div></details>`).join('')}</div>`
     : '<div class="card"><p class="mute" style="margin:0">아직 남은 회의록이 없어요.</p></div>';
 }
+
+/* ───── 학교 ───── */
+async function loadSchool(quiet) {
+  if (!S.creds) return;
+  try { const r = await call('school', S.creds); S.school = r.school; if (S.route === 'school') render(); }
+  catch (e) { if (!quiet) toast(e.message, true); }
+}
+function schoolView() {
+  const sub = '선생님 직업 친구들이 기록하는 곳이에요. 오늘 급식과 날씨, 내 기록을 볼 수 있어요.';
+  if (!S.school) return waitBand('school', '가람슬기 학교');
+  return `<section class="band"><div class="wrap">${head('school', '가람슬기 학교', sub)}${G.SC.view(S.school, { students: (S.st.cls || []).slice().sort((a, b) => a.no - b.no), teacher: false })}</div></section>`;
+}
+document.addEventListener('sc-rerender', () => { if (S.route === 'school') { S.force = true; render(); } });
 
 /* ───── 게시판 ───── */
 function boardView() {
@@ -1030,6 +1043,7 @@ document.addEventListener('click', e => {
     case 'try': S.tryId = S.tryId === v ? null : v; render(); break;
     case 'homeCat': S.homeCat = v; S.homeTry = null; render(); break;
     case 'homeTry': S.homeTry = S.homeTry === v ? null : v; render(); break;
+    case 'sc': act(b, () => G.SC.click(b, async p => { const r = await call('schoolSave', { ...S.creds, ...p }); S.school = r.school; S.force = true; render(); return r; }, () => { S.force = true; render(); })); break;
     case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); break;
     case 'mRefresh': act(b, () => loadMeet()); break;
     case 'minOpen': S.minOpen = S.minOpen === v ? null : v; break;
@@ -1218,6 +1232,7 @@ function route() {
   S.force = true; render(); window.scrollTo(0, 0);
   if (ECON.includes(S.route) && S.creds) loadEcon(!!S.econ);
   if (S.route === 'hall' && S.creds && ['meet', 'dept', 'minutes'].includes(S.hallTab)) loadMeet(true);
+  if (S.route === 'school' && S.creds) loadSchool(!!S.school);
 }
 // 회의 중에는 8초마다 새 의견과 표를 불러와요
 setInterval(() => {
