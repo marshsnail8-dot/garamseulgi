@@ -612,7 +612,7 @@ function minutesBody() {
   if (!S.st) return needLoginBody();
   const M = S.meet; if (!M) return '<p class="mute">불러오는 중이에요…</p>';
   const L = M.minutes || [], dn = id => M.depts.find(d => d.id === id)?.name || '';
-  return L.length ? `<div style="max-width:900px">${L.map(x => `<details class="card mincard" ${S.minOpen === x.id ? 'open' : ''}><summary data-act="minOpen" data-v="${x.id}"><span class="pill ${x.kind === '학급' ? 'sun' : ''}">${x.kind === '학급' ? '학급회의' : esc(dn(x.did) || '부서')}</span> <b>${esc(x.title)}</b> <span class="small mute">${esc(x.d)}</span></summary>${minutesHtml(x)}</details>`).join('')}</div>`
+  return L.length ? `<div style="max-width:900px">${L.map(x => `<details class="card mincard" ${S.minOpen === x.id ? 'open' : ''}><summary data-act="minOpen" data-v="${x.id}"><span class="pill ${x.kind === '학급' ? 'sun' : ''}">${x.kind === '학급' ? '학급회의' : esc(dn(x.did) || '부서')}</span> <b>${esc(x.title)}</b> <span class="small mute">${esc(x.d)}</span></summary>${minutesHtml(x)}<div class="row end"><button class="ghost sm" data-act="minDoc" data-v="${x.id}">${icon('book')} 문서로 보기 · 인쇄</button></div></details>`).join('')}</div>`
     : '<div class="card"><p class="mute" style="margin:0">아직 남은 회의록이 없어요.</p></div>';
 }
 
@@ -1033,6 +1033,7 @@ document.addEventListener('click', e => {
     case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); break;
     case 'mRefresh': act(b, () => loadMeet()); break;
     case 'minOpen': S.minOpen = S.minOpen === v ? null : v; break;
+    case 'minDoc': { const x = S.meet.minutes.find(m => m.id === v), c = data().cfg || {}; G.MT.openDoc(x, { village: c['마을이름'], teacher: c['교사이름'], dept: S.meet.depts.find(d => d.id === x.did)?.name }); break; }
     case 'mPost': case 'dPost': {
       const inp = document.getElementById(a === 'mPost' ? 'mp_' + v : `dp_${b.dataset.did}_${v}`), text = inp?.value.trim();
       if (!text) { toast('내용을 적어 주세요.', true); break; }

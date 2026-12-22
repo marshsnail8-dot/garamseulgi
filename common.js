@@ -759,6 +759,59 @@ function minutesHtml(x) {
     ${r.say ? `<h4>선생님의 한마디</h4><p>${esc(r.say)}</p>` : ''}<p class="small mute">참여한 친구 ${r.people || 0}명</p></div>`;
 }
 
-  return { MEET_ST, MEET_TXT, KIND_T, checks, noteCard, postBox, stepper, stageBody, deptCard, minutesHtml };
+  /* 회의록 문서: 새 창에 A4 한 장 모양으로 열어 인쇄하거나 PDF로 저장해요 */
+  function minutesDoc(x, o = {}) {
+    const r = x.res || {}, V = esc(o.village || '가람슬기'), snail = new URL(`${G.IMG}/logo.png`, location.href).href;
+    const tr = (...cells) => `<tr>${cells.join('')}</tr>`, th = (t, w) => `<th${w ? ` style="width:${w}"` : ''}>${t}</th>`, td = (t, cls = '') => `<td class="${cls}">${t === '' || t == null ? '&nbsp;' : t}</td>`;
+    const lines = L => (L || []).length ? L.map(t => `<div>· ${esc(typeof t === 'string' ? t : t.text)}</div>`).join('') : '<span class="mute">없음</span>';
+    let body = '';
+    if (x.kind === '학급') {
+      const rv = r.review || {};
+      body = `<table class="info">${tr(th('회의', '13%'), td(esc(x.title)), th('날짜', '13%'), td(esc(x.d)))}${tr(th('참여한 친구'), td(`${r.people || 0}명`), th('진행'), td(`대통령 ${esc(o.teacher || '')}`))}</table>
+        <h2>1. 국민의례 · 애국가 제창</h2><p>☑ 국기에 대한 맹세　　☑ 애국가 1절 제창</p>
+        <h2>2. 이번 달 돌아보기</h2><table class="kv">${tr(th('이번 달 생활목표', '24%'), td(esc(r.before || '')))}${tr(th('목표를 잘 지켰나요?'), td(`O ${rv.O || 0}명　　X ${rv.X || 0}명`))}${tr(th('잘 지켜진 점'), td(lines(rv.good)))}${tr(th('잘 안 지켜진 점'), td(lines(rv.bad)))}${tr(th('더 잘 지키려면'), td(lines(rv.better)))}</table>
+        <h2>3. 다음 달 생활목표 정하기</h2><table>${tr(th('번호', '10%'), th('나온 의견'), th('표 수', '14%'))}${(r.ideas || []).map((i, k) => tr(td(k + 1, 'sub'), td(esc(i.text)), td(`${i.n}표`))).join('') || tr(td('', 'sub'), td('<span class="mute">없음</span>'), td(''))}</table>
+        <table class="kv" style="margin-top:6px">${tr(th('정한 생활목표', '24%'), td(`<b>${esc(r.goal || '')}</b>`))}</table>
+        <h2>4. 생활목표 실천 방법</h2><table>${tr(th('번호', '10%'), th('어떻게 하면 잘 지킬 수 있을까요?'))}${(r.methods || []).map((m, k) => tr(td(k + 1, 'sub'), td(esc(m.text) + (m.ok ? ' <span class="ok">채택</span>' : '')))).join('') || tr(td('', 'sub'), td('<span class="mute">없음</span>'))}</table>
+        <h2>5. 학급 토의 사항</h2><table>${tr(th('토의할 일'), th('제안한 사람', '16%'), th('찬성', '10%'), th('반대', '10%'), th('결과', '14%'))}${(r.agenda || []).map(a => tr(td(esc(a.text)), td(esc(a.name || '')), td(a.y), td(a.n), td(a.ok ? '<span class="ok">채택</span>' : '-'))).join('') || tr(td('<span class="mute">없음</span>'), td(''), td(''), td(''), td(''))}</table>
+        <h2>6. 학급 부서 전달사항</h2><table>${tr(th('부서', '16%'), th('부서장', '13%'), th('이번 달 부서 목표', '33%'), th('전달할 말'))}${(r.depts || []).map(d => tr(td(esc(d.name), 'sub'), td(esc(d.head || '')), td(esc(d.goal || '')), td(esc(d.note || '')))).join('')}</table>
+        <h2>7. 복권 추첨</h2><table>${tr(th('회차', '16%'), th('당첨 번호'), th('당첨된 친구', '20%'))}${(r.lotto || []).map(l => tr(td(`제${l.round}회`), td(l.nums.map(n => `<span class="ball">${n}</span>`).join(' ')), td(`${l.wins}명`))).join('') || tr(td(''), td('<span class="mute">이번 회의에서는 추첨하지 않았어요</span>'), td(''))}</table>
+        <h2>8. 선생님의 한마디</h2><div class="say">${esc(r.say || '').replace(/\n/g, '<br>') || '&nbsp;'}</div>
+        <p class="sign">기록　${esc(x.d)}　　　　확인 대통령　<u>${'&nbsp;'.repeat(24)}</u> (서명)</p>`;
+    } else {
+      body = `<table class="info">${tr(th('부서', '18%'), td(`<b>${esc(o.dept || r.dept || '')}</b>`), th('날짜', '13%'), td(esc(x.d)))}${tr(th('회의'), td(esc(x.title)), th('정리'), td(esc(r.by || '')))}</table>
+        <h2>1. 이번 달 부서 목표 의견</h2><table>${tr(th('번호', '9%'), th('목표 의견'), th('낸 사람', '18%'), th('찬성 ♥', '13%'))}${(r.ideas || []).map((i, k) => tr(td(k + 1, 'sub'), td(esc(i.text)), td(esc(i.name || '')), td(i.n))).join('') || tr(td('', 'sub'), td('<span class="mute">없음</span>'), td(''), td(''))}</table>
+        <table class="kv" style="margin-top:6px">${tr(th('정한 부서 목표', '20%'), td(`<b>${esc(r.goal || '')}</b>`))}</table>
+        <h2>2. 부서 의견</h2><table>${tr(th('번호', '9%'), th('의견'), th('낸 사람', '18%'), th('찬성 ♥', '13%'))}${(r.talk || []).map((i, k) => tr(td(k + 1, 'sub'), td(esc(i.text)), td(esc(i.name || '')), td(i.n))).join('') || tr(td('', 'sub'), td('<span class="mute">없음</span>'), td(''), td(''))}</table>
+        <h2>3. 학급회의에서 전할 말</h2><div class="say">${esc(r.note || '').replace(/\n/g, '<br>') || '&nbsp;'}</div>
+        <p class="sign">부서장　<u>${'&nbsp;'.repeat(20)}</u> (서명)　　　　확인 선생님　<u>${'&nbsp;'.repeat(20)}</u> (서명)</p>`;
+    }
+    const title = `${V} ${x.kind === '학급' ? '학급회의록' : '부서회의록'}`;
+    return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${title} - ${esc(x.title)}</title>
+<style>
+@page{size:A4;margin:14mm 16mm}
+*{box-sizing:border-box}body{margin:0;background:#eee;font:14px/1.55 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#2d291e}
+.page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:14mm 16mm;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px}
+h1{font-size:26px;margin:0;color:#4a3b12}header p{margin:2px 0 0;color:#6b634c;font-size:13px}header img{width:78px;height:auto}
+h2{font-size:15px;color:#8a5a00;margin:14px 0 5px;break-after:avoid}
+table{width:100%;border-collapse:collapse;break-inside:avoid}th,td{border:1px solid #b89b5e;padding:5px 8px;text-align:left;vertical-align:middle}
+th{background:#fff1a8;font-weight:600;white-space:nowrap}td.sub{background:#fff9dd;width:10%}
+td{min-height:26px}.kv td{height:30px}.mute{color:#9b927a}.ok{display:inline-block;background:#dcf1d3;color:#2f6b39;border-radius:10px;padding:0 8px;font-size:12px}
+.ball{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #e8655a;font-weight:700;font-size:13px}
+.say{border:1px solid #b89b5e;border-radius:4px;padding:10px 12px;min-height:56px;background:#fffdf6}
+.sign{margin-top:16px;text-align:right}
+.bar{position:sticky;top:0;background:#3f3210;color:#fff;padding:10px;text-align:center}.bar button{font-size:16px;padding:8px 18px;border:0;border-radius:10px;background:#f5d33f;color:#3f3210;cursor:pointer;margin:0 4px}
+@media print{body{background:#fff}.page{margin:0;width:auto;min-height:0;padding:0;box-shadow:none}.bar{display:none}}
+</style></head><body><div class="bar"><button onclick="print()">인쇄하기 · PDF로 저장</button><button onclick="close()">닫기</button></div>
+<div class="page"><header><div><h1>${title}</h1><p>마을 관청 · ${x.kind === '학급' ? '학급회의' : '부서 회의'} 기록</p></div><img src="${snail}" alt="다슬기"></header>${body}</div></body></html>`;
+  }
+  function openDoc(x, o) {
+    const w = window.open('', '_blank');
+    if (!w) { G.toast('새 창이 막혔어요. 브라우저에서 팝업을 허용해 주세요.', true); return; }
+    w.document.open(); w.document.write(minutesDoc(x, o)); w.document.close();
+  }
+
+  return { MEET_ST, MEET_TXT, KIND_T, checks, noteCard, postBox, stepper, stageBody, deptCard, minutesHtml, minutesDoc, openDoc };
   })();
 })();

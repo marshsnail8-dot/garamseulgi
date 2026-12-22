@@ -172,7 +172,7 @@ function meetTView() {
         ${dm ? `<p class="small"><span class="pill sun">회의 중</span> 의견 ${dm.posts.length}개</p><div class="row"><button class="ghost sm" data-act="dmView" data-v="${dm.id}">의견 보기</button><button class="coral sm" data-act="dmClose" data-v="${dm.id}">마치기</button></div>` : `<button class="ghost sm" data-act="dmOpen" data-v="${d.id}">부서 회의 열기</button>`}</div>`; }).join('')}</div></div>
     ${deptEditCard()}
     <div class="card" style="margin-top:18px"><h3>회의록</h3>${M.minutes.length ? M.minutes.map(x => `<details class="card mincard"><summary><span class="pill ${x.kind === '학급' ? 'sun' : ''}">${x.kind === '학급' ? '학급회의' : esc(M.depts.find(d => d.id === x.did)?.name || '부서')}</span> <b>${esc(x.title)}</b> <span class="small mute">${esc(x.d)}</span></summary>${minutesHtml(x)}
-      <div class="row end"><button class="ghost sm" data-act="mtDel" data-v="${x.id}">회의록 지우기</button></div></details>`).join('') : '<p class="mute">아직 회의록이 없어요.</p>'}</div>`;
+      <div class="row end"><button class="ghost sm" data-act="mtDoc" data-v="${x.id}">${icon('book')} 문서로 보기 · 인쇄</button><button class="ghost sm" data-act="mtDel" data-v="${x.id}">회의록 지우기</button></div></details>`).join('') : '<p class="mute">아직 회의록이 없어요.</p>'}</div>`;
 }
 function classMeetCard(m) {
   const i = MEET_ST.findIndex(x => x[0] === m.stage), st = m.stage, P = m.posts.filter(q => q.stage === st);
@@ -793,6 +793,7 @@ document.addEventListener('click', e => {
     case 'mtGoal': { const m = T.mt.open.find(x => x.kind === '학급'), apply = $('#mtApply').checked, goal = $('#mtGoal').value; act(b, async () => { const r = await tcall('tmeetGoal', { mid: m.id, goal, apply }); mtUpd(r); if (apply) D().cfg['생활목표'] = r.goal; T.force = true; render(); toast(apply ? '다음 달 생활목표를 정하고 학생 화면에도 바꿨어요!' : '다음 달 생활목표를 정했어요!'); }); break; }
     case 'mtSay': { const m = T.mt.open.find(x => x.kind === '학급'); act(b, async () => { mtUpd(await tcall('tmeetSay', { mid: m.id, say: $('#mtSay').value })); T.force = true; render(); toast('학생 화면에 띄웠어요.'); }); break; }
     case 'mtScreen': openScreen(); break;
+    case 'mtDoc': { const x = T.mt.minutes.find(m => m.id === v), c = D().cfg; G.MT.openDoc(x, { village: c['마을이름'], teacher: c['교사이름'], dept: T.mt.depts.find(d => d.id === x.did)?.name }); break; }
     case 'mtScreenClose': document.getElementById('meetScreen')?.remove(); clearInterval(scrTimer); T.force = true; render(); break;
     case 'mtLotto': act(b, async () => { T.e = await tcall('tecon'); drawScreen(); }); break;
     case 'mtClose': G.confirm('학급회의를 마칠까요?', '지금까지의 투표와 의견으로 회의록을 남기고 회의를 닫아요. 학생들은 「회의록」에서 볼 수 있어요.', '마치기').then(ok => ok && act(b, async () => { mtUpd(await tcall('tmeetClose', { mid: v })); document.getElementById('meetScreen')?.remove(); T.force = true; render(); toast('회의록을 남겼어요.'); })); break;
