@@ -552,8 +552,8 @@ const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 �
 function hallView() {
   const c = data().cfg || {};
   const live = S.meet?.cls ? ' <span class="pill sun">진행 중</span>' : '';
-  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전'], ['meet', '학급회의' + live], ['dept', '부서 회의'], ['minutes', '회의록']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
-  const body = { law: lawBody, meet: meetBody, dept: deptBody, minutes: minutesBody }[S.hallTab] || jobsBody;
+  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전'], ['assembly', '국회 · 국고'], ['meet', '학급회의' + live], ['dept', '부서 회의'], ['minutes', '회의록']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
+  const body = { law: lawBody, meet: meetBody, dept: deptBody, minutes: minutesBody, assembly: assemblyBody }[S.hallTab] || jobsBody;
   return `<section class="band"><div class="wrap">${head('hall', `${esc(c['마을이름'] || '가람슬기')} 마을 관청`, `대통령 ${esc(c['교사이름'] || '따슈리쌤')}, 국무총리 가람슬기 리더가 일하는 곳이에요.`)}${tabs}${body()}</div></section>`;
 }
 function jobsBody() {
@@ -624,6 +624,31 @@ function minutesBody() {
     : '<div class="card"><p class="mute" style="margin:0">아직 남은 회의록이 없어요.</p></div>';
 }
 
+/* ───── 국회 · 국세청 · 국고 ───── */
+async function loadTax(quiet) { if (!S.creds) return; try { S.tax = (await call('tax', S.creds)).tax; if (S.route === 'hall') render(); } catch (e) { if (!quiet) toast(e.message, true); } }
+const TAX_ST = { '대기': ['sun', '선생님 확인 기다림'], '확인': ['bad', '빠졌어요'], '취소': ['', '취소'] };
+function assemblyBody() {
+  if (!S.st) return needLoginBody();
+  const X = S.tax; if (!X) return '<p class="mute">불러오는 중이에요…</p>';
+  const row = (x, mine) => `<div class="postrow"><div><span class="small mute">${esc(x.d.slice(5))}</span> ${mine ? '' : `<b>${esc(x.name)}</b> · `}${esc(x.why)} <b class="minus">-${x.amt}</b> <span class="small mute">(${esc(x.k)}${mine ? '' : ` · 매긴 사람 ${esc(x.by)}`})</span></div>
+    <div class="row"><span class="pill ${TAX_ST[x.st]?.[0] || ''}">${TAX_ST[x.st]?.[1] || esc(x.st)}</span>${!mine && x.st === '대기' && x.by === S.st.me.name ? `<button class="ghost sm" data-act="taxCancel" data-v="${x.id}">취소</button>` : ''}</div></div>`;
+  const R = X.reasons, friends = S.st.cls.filter(c => c.id !== S.st.me.id).sort((a, b) => a.no - b.no);
+  return `<div class="grid2"><div class="card"><h3 style="margin-top:0">${icon('coin')} 국고</h3><p class="jua" style="font-size:42px;margin:0;color:var(--moss)">${X.treasury} <span style="font-size:22px">꿈</span></p>
+      <p class="small mute" style="margin:6px 0 0">세금과 벌금으로 모은 꿈이에요. 국회 임원이 일을 마친 날 국고에서 꿈 ${X.bonus}개씩 보너스를 받아요(국고에 있는 만큼만).</p></div>
+    <div class="card"><h3 style="margin-top:0">${icon('book')} 국회 (학급임원)</h3>${X.officers.map(o => `<p style="margin:4px 0"><span class="chip">${face(cls()[o.sid]?.look)}${esc(o.name)}</span> <span class="small mute">${esc(o.job)}</span></p>`).join('') || '<p class="mute">이번 달 임원이 아직 정해지지 않았어요.</p>'}</div></div>
+    ${X.officer ? `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">세금 매기기 <span class="small mute">(국세청장 · 국회의원만)</span></h3>
+      <div class="form2"><div><label for="txSid">친구</label><select id="txSid"><option value="">— 친구 고르기 —</option>${friends.map(c => `<option value="${esc(c.id)}">${c.no}번 ${esc(c.name)}</option>`).join('')}</select></div>
+        <div><label for="txWhy">사유 (법전)</label><select id="txWhy">${R.map(r => `<option value="${esc(r.why)}" data-amt="${r.amt}">${esc(r.why)} (꿈 ${r.amt} · ${r.k})</option>`).join('')}</select></div>
+        <div><label for="txAmt">꿈</label><input id="txAmt" type="number" min="1" max="5" value="${R[0]?.amt || 1}"></div>
+        <div><label for="txMemo">자세한 내용 (짧게)</label><input id="txMemo" maxlength="60" placeholder="예: 9시 5분에 들어옴"></div></div>
+      <p class="small mute">선생님이 확인해야 친구의 통장에서 빠져요. 같은 날 같은 사유로는 한 번만 매길 수 있고, 자기 자신에게는 매길 수 없어요.</p>
+      <div class="row end"><button class="coral" data-act="taxLevy">세금 매기기</button></div></div>
+      <div class="card" style="margin-top:16px"><h3 style="margin-top:0">국회가 매긴 세금</h3>${X.list.map(x => row(x, false)).join('') || '<p class="mute">아직 없어요.</p>'}</div>` : ''}
+    <div class="card" style="margin-top:16px"><h3 style="margin-top:0">나에게 매겨진 세금 · 벌금</h3>${X.mine.map(x => row(x, true)).join('') || '<p class="mute">없어요. 잘 지키고 있어요!</p>'}
+      <p class="small mute" style="margin:8px 0 0">억울하면 학급회의 때 법원에 이의를 낼 수 있어요.</p></div>
+    ${X.bonusLog.length ? `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">임원 보너스</h3>${X.bonusLog.slice(0, 10).map(b => `<p class="small" style="margin:3px 0">${esc(b.d.slice(5))} ${esc(b.name)} +${b.amt}</p>`).join('')}</div>` : ''}`;
+}
+
 /* ───── 학교 ───── */
 async function loadSchool(quiet) {
   if (!S.creds) return;
@@ -635,6 +660,7 @@ function schoolView() {
   if (!S.school) return waitBand('school', '가람슬기 학교');
   return `<section class="band"><div class="wrap">${head('school', '가람슬기 학교', sub)}${G.SC.view(S.school, { students: (S.st.cls || []).slice().sort((a, b) => a.no - b.no), teacher: false })}</div></section>`;
 }
+document.addEventListener('change', e => { if (e.target.id === 'txWhy') { const o = e.target.selectedOptions[0]; const a = document.getElementById('txAmt'); if (o && a) a.value = o.dataset.amt; } });
 document.addEventListener('sc-rerender', () => { if (S.route === 'school') { S.force = true; render(); } });
 
 /* ───── 게시판 ───── */
@@ -1057,7 +1083,14 @@ document.addEventListener('click', e => {
       G.confirm(`지붕을 ${n}으로 칠할까요?`, price ? `꿈 ${price}개를 내요.` : '무료예요.', '칠할게요').then(ok => ok && act(b, async () => { const r = await call('setRoof', { ...S.creds, roof: v }); S.st.me = r.me; S.st.cls = r.cls; G.ROOF = v; S.force = true; render(); renderTop(); toast(`지붕을 ${n}으로 칠했어요!`); }));
       break;
     }
-    case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); break;
+    case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); if (v === 'assembly') loadTax(true); break;
+    case 'taxLevy': {
+      const sid = $('#txSid').value, why = $('#txWhy').value, amt = Number($('#txAmt').value), memo = $('#txMemo').value, who = S.st.cls.find(c => c.id === sid)?.name;
+      if (!sid) { toast('친구를 골라 주세요.', true); break; }
+      G.confirm(`${who}에게 세금을 매길까요?`, `${why} · 꿈 ${amt}개. 선생님이 확인하면 빠져요.`, '매길게요').then(ok => ok && act(b, async () => { S.tax = (await call('taxLevy', { ...S.creds, sid, why, amt, memo })).tax; S.force = true; render(); toast('세금을 매겼어요. 선생님이 확인할 거예요.'); }));
+      break;
+    }
+    case 'taxCancel': act(b, async () => { S.tax = (await call('taxCancel', { ...S.creds, id: v })).tax; S.force = true; render(); }); break;
     case 'mRefresh': act(b, () => loadMeet()); break;
     case 'minOpen': S.minOpen = S.minOpen === v ? null : v; break;
     case 'minDoc': { const x = S.meet.minutes.find(m => m.id === v), c = data().cfg || {}; G.MT.openDoc(x, { village: c['마을이름'], teacher: c['교사이름'], dept: S.meet.depts.find(d => d.id === x.did)?.name }); break; }
@@ -1245,6 +1278,7 @@ function route() {
   S.force = true; render(); window.scrollTo(0, 0);
   if (ECON.includes(S.route) && S.creds) loadEcon(!!S.econ);
   if (S.route === 'hall' && S.creds && ['meet', 'dept', 'minutes'].includes(S.hallTab)) loadMeet(true);
+  if (S.route === 'hall' && S.creds && S.hallTab === 'assembly') loadTax(!!S.tax);
   if (S.route === 'school' && S.creds) loadSchool(!!S.school);
 }
 // 회의 중에는 8초마다 새 의견과 표를 불러와요

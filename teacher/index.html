@@ -110,7 +110,7 @@ const T = { pw: sessionStorage.getItem('garam_t') || G.store.get('garam_t') || '
 const TABS = [
   ['today', '오늘 검사·지급', 'shield'], ['draw', '직업 뽑기', 'dice'], ['bank', '꿈 은행', 'coin'], ['students', '학생 명부', 'person'],
   ['store', '문구점·슈퍼', 'pencil'], ['jobs', '직업 관리', 'wrench'], ['laws', '법률 관리', 'book'], ['shop', '옷·가구 관리', 'scissors'],
-  ['meet', '학급회의·부서', 'talk'], ['school', '학교 기록', 'school'], ['lotto', '복권방·로또', 'ticket'], ['stock', '증권거래소', 'chart'], ['cafe', '보드카페', 'cup'],
+  ['meet', '학급회의·부서', 'talk'], ['tax', '국회·세금', 'receipt'], ['school', '학교 기록', 'school'], ['lotto', '복권방·로또', 'ticket'], ['stock', '증권거래소', 'chart'], ['cafe', '보드카페', 'cup'],
   ['counsel', '비밀 상담함', 'talk'], ['board', '게시판', 'frame'], ['radio', '라디오', 'music'], ['settings', '설정', 'star']
 ];
 const ECON_T = ['lotto', 'stock', 'cafe'];
@@ -141,7 +141,7 @@ function renderTop() {
   $('#who').hidden = !D();
   if (D()) $('#who').innerHTML = `<b>${esc(c['교사이름'] || '선생님')}</b><button class="sm ghost" style="color:inherit" data-act="logout">나가기</button>`;
   $('#tabs').innerHTML = D() ? TABS.map(([k, n, ic]) => {
-    const badge = k === 'lotto' && T.e ? T.e.lot.recs.filter(r => r.kind === '쿠폰' && r.status !== '사용함').length : k === 'counsel' ? D().counsel.filter(m => !m.read).length : k === 'store' ? D().orders.filter(o => o.status === '받기 전').length : k === 'board' ? D().board.filter(b => !b.show).length : 0;
+    const badge = k === 'lotto' && T.e ? T.e.lot.recs.filter(r => r.kind === '쿠폰' && r.status !== '사용함').length : k === 'counsel' ? D().counsel.filter(m => !m.read).length : k === 'store' ? D().orders.filter(o => o.status === '받기 전').length : k === 'board' ? D().board.filter(b => !b.show).length : k === 'tax' ? (D().taxPending || 0) : 0;
     return `<a class="tab" href="#${k}" ${T.tab === k ? 'aria-current="page"' : ''}>${icon(ic)}${n}${badge ? ` <span class="pill sun">${badge}</span>` : ''}</a>`;
   }).join('') : '';
 }
@@ -153,10 +153,29 @@ function render() {
   renderTop();
   if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p><b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 관리실이 열려요.</p></div></div></section>`; return; }
   if (!D()) { main.innerHTML = loginView(); return; }
-  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView, lotto: lottoTView, stock: stockTView, cafe: cafeTView, meet: meetTView, school: schoolTView }[T.tab] || todayView)()}</div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView, lotto: lottoTView, stock: stockTView, cafe: cafeTView, meet: meetTView, school: schoolTView, tax: taxTView }[T.tab] || todayView)()}</div></section>`;
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (T.pending) render(); }, 0));
 
+
+/* ───── 국회 · 세금 · 국고 ───── */
+async function loadTX(quiet) { try { T.tx = (await tcall('ttax')).tax; D().taxPending = T.tx.list.filter(x => x.st === '대기').length; if (T.tab === 'tax') { T.force = true; render(); } } catch (e) { if (!quiet) toast(e.message, true); } }
+function taxTView() {
+  if (!T.tx) return '<h2>국회·세금</h2><p class="mute">불러오는 중이에요…</p>';
+  const X = T.tx, P = X.list.filter(x => x.st === '대기'), H = X.list.filter(x => x.st !== '대기'), c = D().cfg;
+  const st = { '확인': ['bad', '빠짐'], '취소': ['', '취소'] };
+  return `<h2>국회·세금</h2><p class="mute">국세청장(가람슬기 리더)과 국회의원 2명이 학생 화면 「마을 관청 → 국회 · 국고」에서 세금을 매기면 여기에 모여요. 선생님이 <b>확인</b>해야 통장에서 빠지고 국고에 들어가요.</p>
+    <div class="grid2"><div class="card"><h3>국고</h3><p class="jua" style="font-size:40px;margin:0;color:var(--moss)">${X.treasury} 꿈</p>
+      <div class="row" style="margin-top:10px"><input id="trAmt" type="number" placeholder="+5 넣기 / -3 빼기" style="width:170px"><button class="ghost sm" data-act="trAdj">국고 조정</button></div></div>
+      <div class="card"><h3>국회 (학급임원)</h3>${X.officers.map(o => `<p style="margin:4px 0"><b>${esc(o.name)}</b> <span class="small mute">${esc(o.job)}</span></p>`).join('') || '<p class="mute">「직업 뽑기」에서 가람슬기 리더와 국회의원 2명을 정해 주세요.</p>'}
+      <div class="form2" style="margin-top:10px"><div><label for="tBonus">임원 보너스 (일을 마친 날, 국고에서)</label><input id="tBonus" type="number" min="0" value="${X.bonus}"></div>
+      <div><label for="tAuto">직업 「못함」이면 자동 세금 (0이면 안 걷음)</label><input id="tAuto" type="number" min="0" value="${c['세금']}"></div></div>
+      <div class="row end"><button class="ghost sm" data-act="taxCfg">저장</button></div></div></div>
+    <div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0;margin-right:auto">확인 기다리는 세금 (${P.length})</h3>${P.length ? `<button class="ghost sm" data-act="taxAll" data-v="0">모두 취소</button><button class="coral sm" data-act="taxAll" data-v="1">모두 확인</button>` : ''}</div>
+      ${P.map(x => `<div class="postrow"><div><span class="small mute">${esc(x.d.slice(5))}</span> <b>${esc(x.name)}</b> · ${esc(x.why)} <b class="minus">-${x.amt}</b> <span class="small mute">(${esc(x.k)} · 매긴 사람 ${esc(x.by)})</span></div><div class="row"><button class="ghost sm" data-act="taxOne" data-v="${x.id}" data-ok="0">취소</button><button class="sm" data-act="taxOne" data-v="${x.id}" data-ok="1">확인</button></div></div>`).join('') || '<p class="mute">기다리는 세금이 없어요.</p>'}</div>
+    <div class="card" style="margin-top:16px"><h3>지난 세금</h3>${H.slice(0, 60).map(x => `<div class="postrow"><div><span class="small mute">${esc(x.d.slice(5))}</span> ${esc(x.name)} · ${esc(x.why)} -${x.amt} <span class="small mute">(${esc(x.by)})</span></div><span class="pill ${st[x.st]?.[0] || ''}">${st[x.st]?.[1] || esc(x.st)}</span></div>`).join('') || '<p class="mute">아직 없어요.</p>'}</div>
+    <div class="card" style="margin-top:16px"><h3>법전 고치기</h3><p class="small">국회·국세청·국고·임원 보너스에 맞게 바뀐 조항(국무총리, 부서, 직업 뽑기, 세금, 국고, 임원 보너스, 벌금의 원칙)을 법전에 넣어요. 같은 제목의 조항은 새 내용으로 바뀌고, 없는 조항은 더해져요.</p><div class="row end"><button data-act="lawsUpdate">바뀐 법 넣기</button></div></div>`;
+}
 
 /* ───── 학교 기록 ───── */
 async function loadSC(quiet) { try { T.sc = (await tcall('tschool')).school; if (T.tab === 'school') { T.force = true; render(); } } catch (e) { if (!quiet) toast(e.message, true); } }
@@ -604,7 +623,7 @@ function jobForm(j) {
 /* 법률 관리 */
 function lawsView() {
   const L = D().laws; let n = 0;
-  return `<div class="bar"><h2>법률 관리</h2><button data-act="lawEdit" data-v="">새 조항</button></div>
+  return `<div class="bar"><h2>법률 관리</h2><button class="ghost" data-act="lawsUpdate">국회·세금에 맞게 바뀐 법 넣기</button><button data-act="lawEdit" data-v="">새 조항</button></div>
     <p class="mute">「꿈」 칸에 -1처럼 적으면 벌금, 1처럼 적으면 상금이 돼요. 그런 조항은 꿈 은행에서 바로 고를 수 있어요.</p>
     ${[1, 2, 3, 4, 5].map(ch => { const list = L.filter(l => l.ch === ch); return list.length ? `<h3 style="margin-top:24px;color:var(--moss)">${CH[ch]}</h3>${list.map(l => `<div class="law"><span class="no">제${++n}조</span><div><h4>${esc(l.title)} ${l.amt !== '' && l.amt !== 0 ? `<span class="pill ${l.amt < 0 ? 'bad' : 'good'}">${l.amt > 0 ? '+' : ''}${l.amt}</span>` : ''} <button class="sm ghost" data-act="lawEdit" data-v="${esc(l.id)}">고치기</button></h4><p>${esc(l.body)}</p></div></div>`).join('')}` : ''; }).join('')}`;
 }
@@ -753,6 +772,7 @@ async function load(quiet) {
   if (ECON_T.includes(T.tab) && !T.e) loadE();
   if (T.tab === 'meet' && !T.mt) loadMT();
   if (T.tab === 'school' && !T.sc) loadSC();
+  if (T.tab === 'tax' && !T.tx) loadTX();
 }
 function logout() { T.pw = ''; T.d = null; sessionStorage.removeItem('garam_t'); G.store.del('garam_t'); T.force = true; render(); }
 async function setDay(sid, patch) { const r = await tcall('tsetDay', { date: T.date, sid, patch }); D().day = r.day; render(); }
@@ -828,6 +848,15 @@ document.addEventListener('click', e => {
     case 'dDel': readDDraft(); { const d = T.dDraft.list.splice(Number(v), 1)[0]; Object.keys(T.dDraft.jobs).forEach(j => { if (T.dDraft.jobs[j] === d.id) T.dDraft.jobs[j] = ''; }); } T.force = true; render(); break;
     case 'dSave': readDDraft(); act(b, async () => { mtUpd(await tcall('tdepts', T.dDraft)); T.dDraft = null; T.force = true; render(); toast('부서를 저장했어요.'); }); break;
     case 'sc': act(b, () => G.SC.click(b, async p => { const r = await tcall('schoolSave', p); T.sc = r.school; T.force = true; render(); return r; }, () => { T.force = true; render(); }, async rule => { T.sc = (await tcall('tschoolRule', { rule })).school; T.force = true; render(); })); break;
+    case 'taxOne': case 'taxAll': {
+      const ok = (a === 'taxOne' ? b.dataset.ok : v) === '1', ids = a === 'taxOne' ? [v] : T.tx.list.filter(x => x.st === '대기').map(x => x.id);
+      const go = () => act(b, async () => { const r = await tcall('ttaxDecide', { ids, ok }); T.tx = r.tax; D().taxPending = T.tx.list.filter(x => x.st === '대기').length; if (r.bal) D().bal = r.bal; T.force = true; render(); toast(ok ? `${ids.length}건을 확인했어요. 국고에 들어갔어요.` : '취소했어요.'); });
+      if (a === 'taxAll') G.confirm(ok ? '모두 확인할까요?' : '모두 취소할까요?', `${ids.length}건이에요.`, ok ? '확인' : '취소하기').then(y => y && go()); else go();
+      break;
+    }
+    case 'trAdj': { const amt = Number($('#trAmt').value); if (!amt) { toast('꿈 수를 적어 주세요.', true); break; } act(b, async () => { T.tx = (await tcall('ttreasury', { amt })).tax; T.force = true; render(); toast('국고를 조정했어요.'); }); break; }
+    case 'taxCfg': act(b, async () => { const r = await tcall('tcfg', { cfg: { '임원보너스': Number($('#tBonus').value), '세금': Number($('#tAuto').value) } }); if (r.cfg) D().cfg = r.cfg; await loadTX(true); toast('저장했어요.'); }); break;
+    case 'lawsUpdate': G.confirm('바뀐 법을 넣을까요?', '같은 제목의 조항은 새 내용으로 바뀌어요. 선생님이 고친 그 조항 내용은 덮어써져요.', '넣기').then(y => y && act(b, async () => { D().laws = (await tcall('tlawsUpdate', {})).laws; T.force = true; render(); toast('법전을 고쳤어요. 「법률 관리」에서 볼 수 있어요.'); })); break;
     case 'logout': logout(); break;
     case 'dayMove': { const [y, m, d] = T.date.split('-').map(Number); const n = new Date(y, m - 1, d + Number(v)); act(b, () => changeDate(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`)); break; }
     case 'dayToday': act(b, () => changeDate(G.today())); break;
@@ -978,6 +1007,7 @@ function route() {
   if (ECON_T.includes(T.tab) && D()) loadE();
   if (T.tab === 'meet' && D()) loadMT();
   if (T.tab === 'school' && D()) loadSC();
+  if (T.tab === 'tax' && D()) loadTX();
 }
 // 관리실 회의 탭을 보고 있으면 10초마다 새 의견과 표를 불러와요
 setInterval(() => { if (T.tab === 'meet' && D() && !T.busy && document.visibilityState === 'visible' && !document.getElementById('meetScreen')) loadMT(true); }, 10000);
