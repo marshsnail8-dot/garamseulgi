@@ -747,7 +747,7 @@ function stageBody(m, M, who) {
 function deptCard(d, full, o = {}) {
   return `<article class="card dcard"><div class="head"><div class="badge">${icon(d.icon)}</div><div><h3 style="margin:0">${esc(d.name)}</h3><span class="small mute">부서장 ${esc(d.headName || '아직 없어요')}</span></div></div>
     <p style="margin:8px 0 4px"><b>이번 달 목표</b> ${esc(d.goal || '부서 회의에서 정해요')}</p>${d.note ? `<p style="margin:0" class="small"><b>전달</b> ${esc(d.note)}</p>` : ''}
-    ${full ? `<div class="people" style="margin-top:8px">${d.members.map(x => `<span class="chip">${o.look ? face(o.look(x.sid)) : ''}${esc(x.name)} · ${esc(o.job ? o.job(x.j) : '')}${x.sid === d.head ? ' <b>(부서장)</b>' : ''}</span>`).join('') || '<span class="mute small">이번 달 부서원이 아직 없어요.</span>'}</div>` : ''}</article>`;
+    ${full ? `<div class="people" style="margin-top:8px">${d.members.map(x => `<span class="chip">${o.look ? face(o.look(x.sid)) : ''}${esc(x.name)} · ${esc(x.role || (o.job ? o.job(x.j) : ''))}${x.sid === d.head ? ' <b>(부서장)</b>' : ''}</span>`).join('') || '<span class="mute small">이번 달 부서원이 아직 없어요.</span>'}</div>` : ''}</article>`;
 }
 function minutesHtml(x) {
   const r = x.res || {};
