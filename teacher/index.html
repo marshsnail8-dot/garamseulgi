@@ -65,6 +65,25 @@ body:has(#drawScreen) #modal{z-index:400}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .subtabs button{background:var(--soft);color:var(--ink);font-size:17px}
 .subtabs button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.attgrid{border-collapse:separate;border-spacing:0;font-size:15px;width:auto;min-width:100%}
+.attgrid th,.attgrid td{padding:0;text-align:center;border-bottom:1px solid var(--line);min-width:28px;height:36px}
+.attgrid .nm{position:sticky;left:0;background:var(--card);text-align:left;padding:0 10px;white-space:nowrap;z-index:1}
+.attgrid .sum{padding:0 5px;font-size:14px;white-space:nowrap;border-left:1px solid var(--line)}
+.attgrid .we{background:var(--soft)}
+.attgrid td button{width:100%;min-width:28px;height:36px;min-height:0;padding:0;background:none;color:var(--ink);border-radius:6px;font:20px/1 sans-serif;box-shadow:none}
+.attgrid td button:hover,.attgrid td button:focus-visible{background:var(--soft)}
+.attgrid th button{width:100%;min-height:0;height:44px;padding:0;background:none;color:var(--mute);box-shadow:none;font-size:14px;line-height:1.2}
+.attgrid .on,.attgrid th.on button{background:color-mix(in srgb,var(--btn) 22%,transparent);color:var(--ink)}
+.attgrid .q{color:var(--bad);font-size:16px}
+.attpick{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center;margin:10px 0}
+.attpick button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:14px;background:var(--soft);color:var(--ink)}
+.attpick button i{font:normal 24px/1 sans-serif}
+.attpick button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin:10px 0 0}
+.subgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:12px 0}
+.subgrid button{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--soft);color:var(--ink);font-size:16px;padding:8px 12px;text-align:left}
+.subgrid button[aria-pressed=true]{background:light-dark(#dcf1d3,#23401f);box-shadow:inset 0 0 0 2px var(--good)}
+.subbar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin:8px 0}.subbar i{display:block;height:100%;background:var(--good)}
 #meetScreen{position:fixed;inset:0;z-index:150;background:var(--bg);overflow:auto;padding:22px clamp(16px,4vw,56px) 90px}
 #meetScreen .scrhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #meetScreen .stageh{font-size:clamp(34px,5vw,60px)}
@@ -108,7 +127,7 @@ const $ = s => document.querySelector(s);
 const main = $('#main');
 const T = { pw: sessionStorage.getItem('garam_t') || G.store.get('garam_t') || '', d: null, tab: 'today', date: G.today(), month: G.month(), drafts: {}, roster: null, sel: [], busy: false, txFilter: '' };
 const TABS = [
-  ['today', '오늘 검사·지급', 'shield'], ['draw', '직업 뽑기', 'dice'], ['bank', '꿈 은행', 'coin'], ['students', '학생 명부', 'person'],
+  ['today', '오늘 검사·지급', 'shield'], ['att', '출결', 'calendar'], ['subs', '제출 현황', 'inbox'], ['draw', '직업 뽑기', 'dice'], ['bank', '꿈 은행', 'coin'], ['students', '학생 명부', 'person'],
   ['store', '문구점·슈퍼', 'pencil'], ['jobs', '직업 관리', 'wrench'], ['laws', '법률 관리', 'book'], ['shop', '옷·가구 관리', 'scissors'],
   ['meet', '학급회의·부서', 'talk'], ['tax', '국회·세금', 'receipt'], ['school', '학교 기록', 'school'], ['lotto', '복권방·로또', 'ticket'], ['stock', '증권거래소', 'chart'], ['cafe', '보드카페', 'cup'],
   ['counsel', '비밀 상담함', 'talk'], ['board', '게시판', 'frame'], ['radio', '라디오', 'music'], ['settings', '설정', 'star']
@@ -153,10 +172,98 @@ function render() {
   renderTop();
   if (!G.apiReady()) { main.innerHTML = `<section class="band"><div class="wrap"><div class="card"><h2>서버 주소를 넣어 주세요</h2><p><b>config.js</b> 파일에 구글 Apps Script 웹 앱 주소를 넣으면 관리실이 열려요.</p></div></div></section>`; return; }
   if (!D()) { main.innerHTML = loginView(); return; }
-  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView, lotto: lottoTView, stock: stockTView, cafe: cafeTView, meet: meetTView, school: schoolTView, tax: taxTView }[T.tab] || todayView)()}</div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap">${({ today: todayView, draw: drawView, bank: bankView, store: storeView, board: boardView, students: studentsView, jobs: jobsView, laws: lawsView, shop: shopView, counsel: counselView, radio: radioView, settings: settingsView, lotto: lottoTView, stock: stockTView, cafe: cafeTView, meet: meetTView, school: schoolTView, tax: taxTView, att: attView, subs: subsView }[T.tab] || todayView)()}</div></section>`;
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (T.pending) render(); }, 0));
 
+
+/* ───── 출결 ───── */
+const ATT = { 결석: [['♡', '질병'], ['♥', '미인정'], ['△', '출석인정'], ['▲', '기타']], 조퇴: [['@', '질병'], ['◎', '미인정'], ['▷', '출석인정'], ['~', '기타']], 지각: [['#', '질병'], ['★', '미인정'], ['▽', '출석인정'], ['☆', '기타']] };
+const ATT_K = {}, ATT_N = {}; Object.entries(ATT).forEach(([k, L]) => L.forEach(([c, n]) => { ATT_K[c] = k; ATT_N[c] = n + ' ' + k; }));
+const ymd = (y, m, d) => { const n = new Date(y, m - 1, d); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+const byNo = () => D().students.slice().sort((a, b) => a.no - b.no);
+const sexCount = L => { const m = L.filter(s => s.sex === '남').length, f = L.filter(s => s.sex === '여').length, x = L.length - m - f; return `남 ${m}명 · 여 ${f}명${x ? ` · 성별 미입력 ${x}명` : ''}`; };
+async function loadAtt(quiet) { try { T.att = (await tcall('tatt')).att; if (T.tab === 'att') render(); } catch (e) { if (!quiet) toast(e.message, true); } }
+function attView() {
+  if (!T.att) return '<h2>출결</h2><p class="mute">불러오는 중이에요…</p>';
+  T.attDay = T.attDay || G.today();
+  const day = T.attDay, m = day.slice(0, 7), [y, mo] = m.split('-').map(Number), n = new Date(y, mo, 0).getDate(), S = byNo();
+  const rec = {}; T.att.list.forEach(x => { rec[x.sid + x.d] = x; }); const und = new Set(T.att.undecided.map(x => x.sid + x.d));
+  const days = Array.from({ length: n }, (_, i) => { const d = ymd(y, mo, i + 1), w = new Date(y, mo - 1, i + 1).getDay(); return { d, i: i + 1, w, we: w === 0 || w === 6 }; });
+  const at = k => S.filter(s => ATT_K[rec[s.id + day]?.c] === k || (k === '결석' && !rec[s.id + day] && und.has(s.id + day)));
+  const ab = at('결석'), la = at('지각'), ea = at('조퇴'), here = S.filter(s => !ab.includes(s));
+  const card = (t, L, cls = '') => `<div class="stat"><b class="${cls}">${L.length}명</b><span>${t}</span><span class="small" style="display:block">${sexCount(L)}</span></div>`;
+  const names = L => L.map(s => { const r = rec[s.id + day]; return `${esc(s.name)} <span class="small mute">(${r ? `${r.c} ${ATT_N[r.c]}${r.why ? ` · ${esc(r.why)}` : ''}` : '결석 종류를 아직 안 정했어요'})</span>`; }).join(', ');
+  const start = mo >= 3 ? `${y}-03-01` : `${y - 1}-03-01`, yEnd = `${Number(start.slice(0, 4)) + 1}-03-01`, year = T.attSum === 'year';
+  const inSum = T.att.list.filter(x => year ? x.d >= start && x.d < yEnd : x.d.slice(0, 7) === m), cnt = (sid, f) => inSum.filter(x => (!sid || x.sid === sid) && f(x)).length;
+  const codes = Object.values(ATT).flat().map(x => x[0]), z = v => v || '<span class="mute">·</span>';
+  return `<div class="bar"><h2>출결</h2><button class="ghost sm" data-act="attMove" data-v="-1" aria-label="전날">◀</button><input type="date" id="attDate" value="${day}" style="width:auto" aria-label="날짜"><button class="ghost sm" data-act="attMove" data-v="1" aria-label="다음 날">▶</button><button class="ghost sm" data-act="attToday">오늘</button></div>
+    <div class="stats">${card('우리 반', S)}${card(`${mo}월 ${Number(day.slice(8))}일 출석`, here, 'plus')}${card('결석', ab, ab.length ? 'minus' : '')}${card('지각', la)}${card('조퇴', ea)}</div>
+    ${S.some(s => !s.sex) ? '<p class="small">성별을 안 적은 학생이 있어요. <a href="#students">학생 명부</a>에서 남·여를 고르고 저장해 주세요.</p>' : ''}
+    ${ab.length + la.length + ea.length ? `<div class="card">${[['결석', ab], ['지각', la], ['조퇴', ea]].filter(x => x[1].length).map(([k, L]) => `<p style="margin:4px 0"><b>${k}</b> ${names(L)}</p>`).join('')}</div>` : ''}
+    <div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0;margin-right:auto">${y}년 ${mo}월 출결 기록</h3><button class="ghost sm" data-act="attMonth" data-v="-1">◀ 지난달</button><button class="ghost sm" data-act="attMonth" data-v="1">다음 달 ▶</button></div>
+      <p class="small mute" style="margin:6px 0">칸을 누르면 기호를 고를 수 있어요. 빈칸은 출석이에요. 위의 날짜를 누르면 그날 현황이 보여요.</p>
+      ${S.length ? `<div class="scroll"><table class="attgrid"><thead><tr><th class="nm">이름</th>${days.map(x => `<th class="${x.we ? 'we' : ''} ${x.d === day ? 'on' : ''}"><button data-act="attDay" data-v="${x.d}" aria-label="${x.i}일 현황 보기">${x.i}<br>${'일월화수목금토'[x.w]}</button></th>`).join('')}<th class="sum">결석</th><th class="sum">지각</th><th class="sum">조퇴</th></tr></thead><tbody>
+      ${S.map(s => { const k = t => T.att.list.filter(x => x.sid === s.id && x.d.slice(0, 7) === m && ATT_K[x.c] === t).length + (t === '결석' ? T.att.undecided.filter(x => x.sid === s.id && x.d.slice(0, 7) === m).length : 0);
+        return `<tr><td class="nm">${s.no}. ${esc(s.name)}</td>${days.map(x => { const r = rec[s.id + x.d], q = !r && und.has(s.id + x.d); return `<td class="${x.we ? 'we' : ''} ${x.d === day ? 'on' : ''}"><button data-act="attCell" data-sid="${esc(s.id)}" data-v="${x.d}" ${r || q ? `title="${r ? ATT_N[r.c] + (r.why ? ' · ' + esc(r.why) : '') : '결석 (종류 안 정함)'}"` : ''} aria-label="${esc(s.name)} ${x.i}일 ${r ? ATT_N[r.c] : q ? '결석, 종류 안 정함' : '출석'}">${r ? r.c : q ? '<span class="q">?</span>' : ''}</button></td>`; }).join('')}<td class="sum">${z(k('결석'))}</td><td class="sum">${z(k('지각'))}</td><td class="sum">${z(k('조퇴'))}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="mute">학생 명부에 학생을 먼저 넣어 주세요.</p>'}
+      <div class="legend">${Object.entries(ATT).map(([k, L]) => `<span><b>${k}</b> ${L.map(([c, t]) => `${t} ${c}`).join(' ')}</span>`).join('')}<span><b class="minus">?</b> 결석인데 종류를 안 정한 날</span></div></div>
+    <div class="card" style="margin-top:16px"><div class="row"><h3 style="margin:0;margin-right:auto">출결 합계</h3><button class="${year ? 'ghost' : ''} sm" data-act="attSum" data-v="month" aria-pressed="${!year}">${mo}월</button><button class="${year ? '' : 'ghost'} sm" data-act="attSum" data-v="year" aria-pressed="${year}">${start.slice(0, 4)}학년도 전체</button></div>
+      <div class="scroll" style="margin-top:8px"><table class="attgrid"><thead><tr><th class="nm" rowspan="2">이름</th>${Object.keys(ATT).map(k => `<th class="sum" colspan="4">${k}</th>`).join('')}</tr><tr>${codes.map(c => `<th title="${ATT_N[c]}">${c}<br><span style="font-size:11px">${ATT_N[c].split(' ')[0]}</span></th>`).join('')}</tr></thead><tbody>
+      ${S.filter(s => cnt(s.id, () => true)).map(s => `<tr><td class="nm">${s.no}. ${esc(s.name)}</td>${codes.map(c => `<td>${z(cnt(s.id, x => x.c === c))}</td>`).join('')}</tr>`).join('') || `<tr><td class="nm" colspan="13">기록이 없어요.</td></tr>`}
+      <tr><td class="nm"><b>합계</b></td>${codes.map(c => `<td><b>${cnt('', x => x.c === c)}</b></td>`).join('')}</tr></tbody></table></div></div>`;
+}
+function attModal(sid, d) {
+  const s = ST()[sid], r = T.att.list.find(x => x.sid === sid && x.d === d), q = T.att.undecided.some(x => x.sid === sid && x.d === d);
+  modal(`<h3>${s.no}번 ${esc(s.name)}</h3><p class="mute" style="margin-top:0">${G.dateLabel(d)}${q ? ' · 결석인데 종류를 아직 안 정했어요' : ''}</p>
+    <label for="atWhy">사유 (안 적어도 돼요)</label><input id="atWhy" maxlength="60" value="${esc(r?.why || '')}" placeholder="예: 감기, 체험학습">
+    <label for="atTo">며칠 이어지면 끝나는 날 (주말은 빼고 넣어요)</label><input id="atTo" type="date" min="${d}" value="${d}">
+    <div class="attpick">${Object.entries(ATT).map(([k, L]) => `<b>${k}</b>${L.map(([c, n]) => `<button data-c="${c}" aria-pressed="${r?.c === c}" aria-label="${n} ${k}"><i>${c}</i>${n}</button>`).join('')}`).join('')}</div>
+    <div class="row end">${r || q ? '<button class="ghost" data-c="">출석으로 바꾸기</button>' : ''}<button class="ghost" data-close>닫기</button></div>`);
+  document.querySelectorAll('#modal [data-c]').forEach(x => x.onclick = () => act(x, async () => {
+    const res = await tcall('tattSet', { sid, d, to: $('#atTo').value || d, c: x.dataset.c, why: $('#atWhy').value, view: T.date });
+    T.att = res.att; D().day = res.day; closeModal(); T.force = true; render();
+    toast(res.paid.length ? '출결은 기록했어요. 이미 꿈을 지급한 날이라 「오늘 검사·지급」에는 반영되지 않았어요.' : x.dataset.c ? `${ATT_N[x.dataset.c]}${res.n > 1 ? ` ${res.n}일` : ''} 기록했어요.` : '출석으로 바꿨어요.');
+  }));
+}
+
+/* ───── 제출 현황 (가정통신문) ───── */
+let subTimer = null, subDirty = null;
+async function flushSub() { clearTimeout(subTimer); const x = subDirty; subDirty = null; if (!x) return; try { await tcall('tsubDone', { id: x.id, done: x.done }); const el = $('#subSaved'); if (el && !subDirty) el.textContent = '저장했어요'; } catch (e) { subDirty = subDirty || x; toast('저장하지 못했어요. ' + e.message, true); const el = $('#subSaved'); if (el) el.textContent = '저장 안 됨 — 다시 눌러 주세요'; } }
+function touchSub(x) { subDirty = x; clearTimeout(subTimer); subTimer = setTimeout(flushSub, 700); T.force = true; render(); const el = $('#subSaved'); if (el) el.textContent = '저장 중…'; }
+addEventListener('beforeunload', e => { if (subDirty) { e.preventDefault(); e.returnValue = ''; } });
+async function loadSubs(quiet) { try { await flushSub(); const r = await tcall('tsubs'); if (subDirty) return; T.subs = r.subs; if (T.tab === 'subs') render(); } catch (e) { if (!quiet) toast(e.message, true); } }
+const missing = x => byNo().filter(s => !x.done[s.id]);
+function subsView() {
+  if (!T.subs) return '<h2>제출 현황</h2><p class="mute">불러오는 중이에요…</p>';
+  const S = byNo(), cur = T.subs.find(x => x.id === T.subId);
+  const due = x => { if (!x.due) return ''; const late = x.open && x.due < G.today(); return `<span class="pill ${late ? 'bad' : ''}">${Number(x.due.slice(5, 7))}월 ${Number(x.due.slice(8))}일까지${late ? ' · 지남' : ''}</span>`; };
+  if (cur) {
+    const M = missing(cur), got = S.length - M.length, opts = cur.opts;
+    return `<div class="bar"><h2>${esc(cur.title)}</h2><button class="ghost sm" data-act="subBack">← 목록</button></div>
+      <p class="mute">${esc(cur.out ? `${Number(cur.out.slice(5, 7))}월 ${Number(cur.out.slice(8))}일에 나눠 줌` : '')} ${due(cur)} ${cur.memo ? ' · ' + esc(cur.memo) : ''}</p>
+      <div class="stats"><div class="stat"><b class="plus">${got}명</b><span>냈어요</span></div><div class="stat"><b class="${M.length ? 'minus' : ''}">${M.length}명</b><span>안 냈어요</span></div>${opts.map(o => `<div class="stat"><b>${S.filter(s => cur.done[s.id]?.v === o).length}명</b><span>${esc(o)}</span></div>`).join('')}</div>
+      <div class="card"><div class="row"><h3 style="margin:0;margin-right:auto">받은 친구 누르기 <span class="small mute" id="subSaved" aria-live="polite"></span></h3><button class="ghost sm" data-act="subAll" ${opts.length ? 'hidden' : ''}>모두 냈어요</button></div>
+        <p class="small mute" style="margin:4px 0 0">${opts.length ? `누를 때마다 ${opts.map(esc).join(' → ')} → 안 냄 순서로 바뀌어요.` : '한 번 누르면 제출, 다시 누르면 안 냄이에요.'} 누르면 저절로 저장돼요.</p>
+        <div class="subgrid">${S.map(s => { const v = cur.done[s.id]; return `<button data-act="subTog" data-v="${esc(s.id)}" aria-pressed="${!!v}"><span>${s.no}. ${esc(s.name)}</span><b class="small">${v ? (opts.length ? esc(v.v) : '✔') : ''}</b></button>`; }).join('')}</div></div>
+      <div class="card" style="margin-top:16px"><h3>안 낸 친구</h3><p>${M.map(s => `${s.no}번 ${esc(s.name)}`).join(', ') || '모두 냈어요!'}</p><div class="row end">${M.length ? '<button class="ghost sm" data-act="subCopy">이름 복사하기</button>' : ''}<button class="ghost sm" data-act="subEdit" data-v="${cur.id}">내용 고치기</button><button class="ghost sm" data-act="subDel" data-v="${cur.id}">지우기</button><button class="sm" data-act="subOpen" data-v="${cur.id}" data-o="${cur.open ? 0 : 1}">${cur.open ? '다 걷었어요 (마치기)' : '다시 걷기'}</button></div></div>`;
+  }
+  const O = T.subs.filter(x => x.open), C = T.subs.filter(x => !x.open);
+  const card = x => { const M = missing(x), got = S.length - M.length; return `<button class="card" data-act="subGo" data-v="${x.id}" style="text-align:left;display:block;width:100%;color:var(--ink)"><b style="font-size:19px">${esc(x.title)}</b> ${due(x)}<div class="subbar"><i style="width:${S.length ? got / S.length * 100 : 0}%"></i></div><span class="small">${got} / ${S.length}명 냈어요${M.length ? ` · 안 낸 친구: ${M.slice(0, 6).map(s => esc(s.name)).join(', ')}${M.length > 6 ? ` 외 ${M.length - 6}명` : ''}` : ''}</span></button>`; };
+  const owe = S.map(s => ({ s, L: O.filter(x => !x.done[s.id]) })).filter(x => x.L.length).sort((a, b) => b.L.length - a.L.length);
+  return `<div class="bar"><h2>제출 현황</h2><button data-act="subEdit" data-v="">새 가정통신문</button></div>
+    <p class="mute">가정통신문을 걷을 때 누가 냈는지 확인하는 곳이에요. 학생 화면에는 보이지 않아요.</p>
+    ${O.length ? `<div class="grid2">${O.map(card).join('')}</div>` : '<div class="card"><p class="mute" style="margin:0">지금 걷고 있는 것이 없어요. 「새 가정통신문」을 눌러 시작해요.</p></div>'}
+    ${O.length > 1 && owe.length ? `<div class="card" style="margin-top:16px"><h3>학생마다 안 낸 것</h3>${owe.map(({ s, L }) => `<p style="margin:5px 0"><b>${s.no}번 ${esc(s.name)}</b> ${L.map(x => `<span class="pill">${esc(x.title)}</span>`).join(' ')}</p>`).join('')}</div>` : ''}
+    ${C.length ? `<h3 style="margin-top:26px">다 걷은 것</h3><div class="grid2">${C.map(card).join('')}</div>` : ''}`;
+}
+function subForm(x) {
+  modal(`<h3>${x ? '내용 고치기' : '새 가정통신문'}</h3><label for="sbT">제목</label><input id="sbT" maxlength="60" value="${esc(x?.title || '')}" placeholder="예: 현장체험학습 참가 신청서">
+    <div class="form2"><div><label for="sbO">나눠 준 날</label><input id="sbO" type="date" value="${x?.out || G.today()}"></div><div><label for="sbD">언제까지 (안 적어도 돼요)</label><input id="sbD" type="date" value="${x?.due || ''}"></div></div>
+    <label for="sbC">회신 내용도 기록하려면 (쉼표로 나눠요)</label><input id="sbC" maxlength="60" value="${esc(x?.opts.join(', ') || '')}" placeholder="예: 참가, 불참 — 비워 두면 냈는지만 확인해요">
+    <label for="sbM">메모</label><input id="sbM" maxlength="100" value="${esc(x?.memo || '')}"><div class="row end"><button class="ghost" data-close>그만두기</button><button id="sbGo">저장</button></div>`);
+  $('#sbGo').onclick = () => act($('#sbGo'), async () => { await flushSub(); const r = await tcall('tsubSave', { sub: { id: x?.id || '', title: $('#sbT').value, out: $('#sbO').value, due: $('#sbD').value, opts: $('#sbC').value, memo: $('#sbM').value } }); T.subs = r.subs; T.subId = r.id; closeModal(); T.force = true; render(); toast('저장했어요.'); });
+}
+document.addEventListener('change', e => { if (e.target.id === 'attDate' && e.target.value) { T.attDay = e.target.value; T.force = true; render(); } });
 
 /* ───── 국회 · 세금 · 국고 ───── */
 async function loadTX(quiet) { try { T.tx = (await tcall('ttax')).tax; D().taxPending = T.tx.list.filter(x => x.st === '대기').length; if (T.tab === 'tax') { T.force = true; render(); } } catch (e) { if (!quiet) toast(e.message, true); } }
@@ -568,14 +675,15 @@ function bankView() {
 
 /* 학생 명부 */
 function studentsView() {
-  T.roster = T.roster || D().students.map(s => ({ id: s.id, no: s.no, name: s.name, pin: s.pin }));
+  T.roster = T.roster || D().students.map(s => ({ id: s.id, no: s.no, name: s.name, pin: s.pin, sex: s.sex }));
   const R = T.roster;
   return `<div class="bar"><h2>학생 명부</h2><button class="ghost" data-act="slips">비밀번호 쪽지 인쇄</button></div>
     <div class="two">
       <div class="card">
-        <div class="scroll"><table class="roster"><thead><tr><th style="width:80px">번호</th><th>이름</th><th style="width:110px">비밀번호</th><th></th></tr></thead><tbody>
+        <div class="scroll"><table class="roster"><thead><tr><th style="width:80px">번호</th><th>이름</th><th style="width:90px">성별</th><th style="width:110px">비밀번호</th><th></th></tr></thead><tbody>
           ${R.map((s, i) => `<tr><td><input data-r="${i}" data-k="no" value="${esc(s.no)}" inputmode="numeric" aria-label="번호"></td>
             <td><input data-r="${i}" data-k="name" value="${esc(s.name)}" aria-label="이름"></td>
+            <td><select data-r="${i}" data-k="sex" aria-label="성별">${['', '남', '여'].map(x => `<option value="${x}" ${x === (s.sex || '') ? 'selected' : ''}>${x || '—'}</option>`).join('')}</select></td>
             <td><input data-r="${i}" data-k="pin" value="${esc(s.pin)}" inputmode="numeric" maxlength="4" placeholder="자동" aria-label="비밀번호"></td>
             <td><button class="ghost sm" data-act="rosterDel" data-v="${i}">빼기</button></td></tr>`).join('')}
         </tbody></table></div>
@@ -584,8 +692,8 @@ function studentsView() {
       </div>
       <div class="card">
         <h3>명단 한꺼번에 넣기</h3>
-        <p class="small mute">한 줄에 한 명씩 「번호 이름」으로 적어요. 비밀번호는 비워 두면 숫자 4개로 자동으로 만들어져요.</p>
-        <textarea id="bulk" placeholder="1 김가람&#10;2 이슬기&#10;3 박다슬"></textarea>
+        <p class="small mute">한 줄에 한 명씩 「번호 이름 성별」로 적어요. 성별(남·여)은 빼도 돼요. 비밀번호는 비워 두면 숫자 4개로 자동으로 만들어져요.</p>
+        <textarea id="bulk" placeholder="1 김가람 여&#10;2 이슬기 남&#10;3 박다슬 남"></textarea>
         <div class="row end"><button class="ghost" data-act="bulk">아래에 추가</button></div>
         <p class="small mute">학생을 빼도 통장 기록은 시트에 남아요. 저장하기 전까지는 바뀌지 않아요.</p>
       </div>
@@ -775,6 +883,8 @@ async function load(quiet) {
   if (T.tab === 'meet' && !T.mt) loadMT();
   if (T.tab === 'school' && !T.sc) loadSC();
   if (T.tab === 'tax' && !T.tx) loadTX();
+  if (T.tab === 'att' && !T.att) loadAtt();
+  if (T.tab === 'subs' && !T.subs) loadSubs();
 }
 function logout() { T.pw = ''; T.d = null; sessionStorage.removeItem('garam_t'); G.store.del('garam_t'); T.force = true; render(); }
 async function setDay(sid, patch) { const r = await tcall('tsetDay', { date: T.date, sid, patch }); D().day = r.day; render(); }
@@ -859,6 +969,20 @@ document.addEventListener('click', e => {
     case 'trAdj': { const amt = Number($('#trAmt').value); if (!amt) { toast('꿈 수를 적어 주세요.', true); break; } act(b, async () => { T.tx = (await tcall('ttreasury', { amt })).tax; T.force = true; render(); toast('국고를 조정했어요.'); }); break; }
     case 'taxCfg': act(b, async () => { const r = await tcall('tcfg', { cfg: { '국회의원': [...new Set([$('#tMem0').value, $('#tMem1').value].filter(Boolean))].join(','), '임원보너스': Number($('#tBonus').value), '세금': Number($('#tAuto').value) } }); if (r.cfg) D().cfg = r.cfg; await loadTX(true); toast('저장했어요.'); }); break;
     case 'lawsUpdate': G.confirm('바뀐 법을 넣을까요?', '같은 제목의 조항은 새 내용으로 바뀌어요. 선생님이 고친 그 조항 내용은 덮어써져요.', '넣기').then(y => y && act(b, async () => { D().laws = (await tcall('tlawsUpdate', {})).laws; T.force = true; render(); toast('법전을 고쳤어요. 「법률 관리」에서 볼 수 있어요.'); })); break;
+    case 'attDay': T.attDay = v; T.force = true; render(); break;
+    case 'attToday': T.attDay = G.today(); T.force = true; render(); break;
+    case 'attMove': { const [y, m, d] = T.attDay.split('-').map(Number); T.attDay = ymd(y, m, d + Number(v)); T.force = true; render(); break; }
+    case 'attMonth': { const m = G.addMonth(T.attDay.slice(0, 7), Number(v)); T.attDay = m === G.month() ? G.today() : m + '-01'; T.force = true; render(); break; }
+    case 'attSum': T.attSum = v; T.force = true; render(); break;
+    case 'attCell': attModal(b.dataset.sid, v); break;
+    case 'subGo': T.subId = v; T.force = true; render(); window.scrollTo(0, 0); break;
+    case 'subBack': T.subId = ''; T.force = true; render(); break;
+    case 'subEdit': subForm(T.subs.find(x => x.id === v)); break;
+    case 'subTog': { const x = T.subs.find(q => q.id === T.subId), opts = x.opts.length ? x.opts : ['제출'], i = opts.indexOf(x.done[v]?.v); if (i + 1 < opts.length) x.done[v] = { v: opts[i + 1], d: x.done[v]?.d || G.today() }; else delete x.done[v]; touchSub(x); break; }
+    case 'subAll': { const x = T.subs.find(q => q.id === T.subId); byNo().forEach(s => { x.done[s.id] = x.done[s.id] || { v: '제출', d: G.today() }; }); touchSub(x); break; }
+    case 'subCopy': { const x = T.subs.find(q => q.id === T.subId), t = missing(x).map(s => s.name).join(', '); navigator.clipboard.writeText(t).then(() => toast('안 낸 친구 이름을 복사했어요.'), () => toast(t)); break; }
+    case 'subOpen': act(b, async () => { await flushSub(); T.subs = (await tcall('tsubOpen', { id: v, open: b.dataset.o === '1' })).subs; if (b.dataset.o === '0') T.subId = ''; T.force = true; render(); toast(b.dataset.o === '1' ? '다시 걷어요.' : '「다 걷은 것」으로 옮겼어요.'); }); break;
+    case 'subDel': G.confirm('지울까요?', '제출 기록도 같이 지워져요. 되돌릴 수 없어요.', '지우기').then(ok => ok && act(b, async () => { clearTimeout(subTimer); subDirty = null; T.subs = (await tcall('tsubDel', { id: v })).subs; T.subId = ''; T.force = true; render(); })); break;
     case 'logout': logout(); break;
     case 'dayMove': { const [y, m, d] = T.date.split('-').map(Number); const n = new Date(y, m - 1, d + Number(v)); act(b, () => changeDate(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`)); break; }
     case 'dayToday': act(b, () => changeDate(G.today())); break;
@@ -904,7 +1028,7 @@ document.addEventListener('click', e => {
     case 'rosterDel': T.roster.splice(+v, 1); T.force = true; render(); break;
     case 'bulk': {
       const lines = $('#bulk').value.split('\n').map(x => x.trim()).filter(Boolean);
-      lines.forEach(l => { const m = l.match(/^(\d+)[\s.,)\]번]*\s*(.+)$/); if (m) T.roster.push({ id: '', no: +m[1], name: m[2].trim(), pin: '' }); else T.roster.push({ id: '', no: T.roster.length + 1, name: l, pin: '' }); });
+      lines.forEach(l0 => { const sx = l0.match(/[\s,(]+(남|여)(자|학생)?\)?$/), sex = sx ? sx[1] : '', l = sx ? l0.slice(0, sx.index) : l0; const m = l.match(/^(\d+)[\s.,)\]번]*\s*(.+)$/); if (m) T.roster.push({ id: '', no: +m[1], name: m[2].trim(), pin: '', sex }); else T.roster.push({ id: '', no: T.roster.length + 1, name: l, pin: '', sex }); });
       T.roster.sort((x, y) => x.no - y.no); T.force = true; render(); toast(`${lines.length}명을 넣었어요. 「명부 저장」을 눌러야 저장돼요.`);
       break;
     }
@@ -1010,6 +1134,8 @@ function route() {
   if (T.tab === 'meet' && D()) loadMT();
   if (T.tab === 'school' && D()) loadSC();
   if (T.tab === 'tax' && D()) loadTX();
+  if (T.tab === 'att' && D()) loadAtt();
+  if (T.tab === 'subs' && D()) loadSubs();
 }
 // 관리실 회의 탭을 보고 있으면 10초마다 새 의견과 표를 불러와요
 setInterval(() => { if (T.tab === 'meet' && D() && !T.busy && document.visibilityState === 'visible' && !document.getElementById('meetScreen')) loadMT(true); }, 10000);
