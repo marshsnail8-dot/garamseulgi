@@ -24,6 +24,19 @@
 .pagehead .art-mini svg,.pagehead .art-mini img{width:100%;display:block}
 .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
 .subtabs button{background:var(--soft);color:var(--ink);font-size:17px}
+.rolecols{columns:3 330px;column-gap:16px}
+.rolecard{break-inside:avoid;margin-bottom:16px;padding:14px 16px}
+.rolecard h4{margin:0 0 4px;font-size:19px;color:var(--moss);display:flex;align-items:center;gap:6px}
+.roleline{display:grid;grid-template-columns:8.6em 1fr;gap:4px 10px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.rolejob{display:flex;align-items:center;gap:6px;min-height:36px;line-height:1.25;word-break:keep-all}
+.rolejob .ic,.rolejob .artimg{width:22px;height:22px;flex:none}
+.roleline .people{margin:0;padding:0;gap:6px;align-self:center}
+.roleline .chip small{display:block;font-size:13px;line-height:1.2;color:var(--mute)}
+.chip.me,.rolename.me{background:var(--sun);color:#3f3210}
+.chip.me small{color:#3f3210}
+.rolenames{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.rolename{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;line-height:1.35;word-break:keep-all}
+.rolename svg.face{width:44px;height:44px;flex:none}
 .subtabs button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
 
 /* 마을 지도 */
@@ -222,7 +235,7 @@ const main = $('#main');
 const S = {
   pub: null, st: null, creds: G.store.get('garam_me'), route: 'map',
   cat: 'top', tryId: null, draft: null, wardCat: 'top', homeCat: 'furn', homeTry: null, houseTab: 'room',
-  hallTab: 'jobs', playTab: 'stamp', topics: [], counselSent: false, busy: false, pending: false,
+  hallTab: 'roles', roleBy: 'job', playTab: 'stamp', topics: [], counselSent: false, busy: false, pending: false,
   pos: G.store.get('garam_pos') || { x: 600, y: 470 }, edit: null, sel: null, visit: null, visitData: null, fish: 'idle', lastGot: null,
   econ: null, lotTab: 'scratch', pick: [], lotDraft: null, cafeTab: 'book', cafeDay: 0, meet: null, minOpen: null
 };
@@ -552,9 +565,36 @@ const CH = ['', '제1장 총칙', '제2장 직업', '제3장 경제', '제4장 �
 function hallView() {
   const c = data().cfg || {};
   const live = S.meet?.cls ? ' <span class="pill sun">진행 중</span>' : '';
-  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[['jobs', '직업소'], ['law', '법전'], ['assembly', '국회 · 국고'], ['meet', '학급회의' + live], ['dept', '부서 회의'], ['minutes', '회의록']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${S.hallTab === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
-  const body = { law: lawBody, meet: meetBody, dept: deptBody, minutes: minutesBody, assembly: assemblyBody }[S.hallTab] || jobsBody;
+  const tabs = `<div class="subtabs" role="group" aria-label="관청">${[...(S.st ? [['roles', '누가 무슨 일?']] : []), ['jobs', '직업소'], ['law', '법전'], ['assembly', '국회 · 국고'], ['meet', '학급회의' + live], ['dept', '부서 회의'], ['minutes', '회의록']].map(([k, n]) => `<button data-act="hallTab" data-v="${k}" aria-pressed="${(S.st || S.hallTab !== 'roles' ? S.hallTab : 'jobs') === k}">${n}</button>`).join('')}${S.st?.canCheck ? '<a class="btn" href="#check">리더 검사하러 가기</a>' : ''}</div>`;
+  const body = { law: lawBody, meet: meetBody, dept: deptBody, minutes: minutesBody, assembly: assemblyBody, roles: S.st ? rolesBody : jobsBody }[S.hallTab] || jobsBody;
   return `<section class="band"><div class="wrap">${head('hall', `${esc(c['마을이름'] || '가람슬기')} 마을 관청`, `대통령 ${esc(c['교사이름'] || '따슈리쌤')}, 국무총리 가람슬기 리더가 일하는 곳이에요.`)}${tabs}${body()}</div></section>`;
+}
+/* 누가 무슨 일? — 이번 달 역할을 한눈에 */
+function rolesBody() {
+  const C = cls(), J = jobsBy(), me = S.st.me.id, rows = S.st.day.rows.filter(r => r.sid && C[r.sid] && J[r.j]);
+  const mps = (S.tax?.officers || []).filter(o => C[o.sid] && !rows.some(r => r.sid === o.sid && r.j === 'leader')).map(o => o.sid);
+  const month = Number(String(S.st.day.month || S.st.today).slice(5, 7));
+  const who = (sid, slot) => `<span class="chip ${sid === me ? 'me' : ''}">${face(C[sid].look)}<span><b>${esc(C[sid].name)}</b>${sid === me ? ' (나)' : ''}${slot ? `<small>${esc(slot)}</small>` : ''}</span></span>`;
+  const bar = `<div class="row" style="margin-bottom:14px"><h3 style="margin:0 auto 0 0">${month}월 우리 반 역할</h3><div class="chips" style="margin:0" role="group" aria-label="보는 방법">${[['job', '일로 보기'], ['name', '이름으로 보기']].map(([k, n]) => `<button class="sm ghost" data-act="roleBy" data-v="${k}" aria-pressed="${S.roleBy === k}">${n}</button>`).join('')}</div></div>`;
+  if (!rows.length && !mps.length) return `${bar}<div class="card"><p style="margin:0">이번 달 직업을 아직 뽑지 않았어요. 직업 뽑기가 끝나면 여기에서 볼 수 있어요.</p></div>`;
+  if (S.roleBy === 'name') return `${bar}<div class="rolenames">${S.st.cls.slice().sort((a, b) => a.no - b.no).map(s => {
+    const mine = rows.filter(r => r.sid === s.id).map(r => slotLabel(r)).concat(mps.includes(s.id) ? ['국회의원'] : []);
+    return `<div class="rolename ${s.id === me ? 'me' : ''}">${face(s.look)}<div><b>${s.no}. ${esc(s.name)}</b>${mine.map(x => `<div>${esc(x)}</div>`).join('') || '<div class="mute">아직 없어요</div>'}</div></div>`;
+  }).join('')}</div>`;
+  const line = (ic, name, people) => `<div class="roleline"><div class="rolejob">${icon(ic)}<span>${esc(name)}</span></div><div class="people">${people || '<span class="small mute">아직 없어요</span>'}</div></div>`;
+  const jobLine = j => {
+    const at = r => { const i = j.slots.indexOf(r.slot); return i < 0 ? 99 : i; };
+    return line(j.icon, j.name, rows.filter(r => r.j === j.id).sort((a, b) => at(a) - at(b) || C[a.sid].no - C[b.sid].no).map(r => who(r.sid, r.slot)).join(''));
+  };
+  const mpLine = mps.length ? line('book', '국회의원', mps.map(x => who(x)).join('')) : '';
+  const list = (data().jobs || []).filter(j => j.use || rows.some(r => r.j === j.id)), used = {};
+  const groups = (S.meet?.depts || []).map(d => {
+    const js = list.filter(j => !used[j.id] && d.jobs.includes(j.id)); js.forEach(j => { used[j.id] = true; });
+    return { id: d.id, name: d.name, icon: d.icon, html: js.map(jobLine).join('') + (d.id === 'd_assembly' ? mpLine : '') };
+  }).filter(g => g.html);
+  const rest = list.filter(j => !used[j.id]).map(jobLine).join('') + (groups.some(g => g.id === 'd_assembly') ? '' : mpLine);
+  if (rest) groups.push({ name: groups.length ? '그 밖의 역할' : '우리 반 역할', icon: 'star', html: rest });
+  return `${bar}<div class="rolecols">${groups.map(g => `<section class="card rolecard"><h4>${icon(g.icon)} ${esc(g.name)}</h4>${g.html}</section>`).join('')}</div>`;
 }
 function jobsBody() {
   const J = (data().jobs || []).filter(j => j.use), C = cls();
@@ -625,6 +665,8 @@ function minutesBody() {
 }
 
 /* ───── 국회 · 국세청 · 국고 ───── */
+/* 역할 화면에는 부서와 국회의원 정보가 필요해요. 처음 한 번만 불러와요 */
+function loadRoles() { if (!S.creds) return; if (!S.meet) loadMeet(true); if (!S.tax) loadTax(true); }
 async function loadTax(quiet) { if (!S.creds) return; try { S.tax = (await call('tax', S.creds)).tax; if (S.route === 'hall') render(); } catch (e) { if (!quiet) toast(e.message, true); } }
 const TAX_ST = { '대기': ['sun', '선생님 확인 기다림'], '확인': ['bad', '빠졌어요'], '취소': ['', '취소'] };
 function assemblyBody() {
@@ -1086,7 +1128,8 @@ document.addEventListener('click', e => {
       G.confirm(`지붕을 ${n}으로 칠할까요?`, price ? `꿈 ${price}개를 내요.` : '무료예요.', '칠할게요').then(ok => ok && act(b, async () => { const r = await call('setRoof', { ...S.creds, roof: v }); S.st.me = r.me; S.st.cls = r.cls; G.ROOF = v; S.force = true; render(); renderTop(); toast(`지붕을 ${n}으로 칠했어요!`); }));
       break;
     }
-    case 'hallTab': S.hallTab = v; render(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); if (v === 'assembly') loadTax(true); break;
+    case 'roleBy': S.roleBy = v; S.force = true; render(); break;
+    case 'hallTab': S.hallTab = v; render(); if (v === 'roles') loadRoles(); if (['meet', 'dept', 'minutes'].includes(v)) loadMeet(true); if (v === 'assembly') loadTax(true); break;
     case 'taxLevy': {
       const sid = $('#txSid').value, why = $('#txWhy').value, amt = Number($('#txAmt').value), memo = $('#txMemo').value, who = S.st.cls.find(c => c.id === sid)?.name;
       if (!sid) { toast('친구를 골라 주세요.', true); break; }
@@ -1276,12 +1319,13 @@ function route() {
   const h = location.hash.replace('#', '');
   const prev = S.route;
   S.route = [...TABS.map(t => t[0]), 'visit'].includes(h) ? h : 'map';
-  if (h === 'home' || h === 'jobs' || h === 'law' || h === 'meet') { S.route = 'hall'; S.hallTab = h === 'law' ? 'law' : h === 'meet' ? 'meet' : 'jobs'; if (h === 'home') S.route = 'map'; }
+  if (h === 'home' || h === 'jobs' || h === 'law' || h === 'meet' || h === 'roles') { S.route = 'hall'; S.hallTab = h === 'law' ? 'law' : h === 'meet' ? 'meet' : h === 'roles' ? 'roles' : 'jobs'; if (h === 'home') S.route = 'map'; }
   if (prev !== S.route) { S.edit = null; S.sel = null; clearTimeout(fishT); S.fish = 'idle'; if (S.route !== 'play') S.lastGot = null; }
   if (S.route === 'visit' && !S.visit) S.route = 'house';
   S.force = true; render(); window.scrollTo(0, 0);
   if (ECON.includes(S.route) && S.creds) loadEcon(!!S.econ);
   if (S.route === 'hall' && S.creds && ['meet', 'dept', 'minutes'].includes(S.hallTab)) loadMeet(true);
+  if (S.route === 'hall' && S.creds && S.hallTab === 'roles') loadRoles();
   if (S.route === 'hall' && S.creds && S.hallTab === 'assembly') loadTax(!!S.tax);
   if (S.route === 'school' && S.creds) loadSchool(!!S.school);
 }
