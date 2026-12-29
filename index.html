@@ -41,6 +41,9 @@
 
 /* 마을 지도 */
 .mapband{background:#a9d27a;padding:0}
+.map2d{position:relative;isolation:isolate}
+.map2d .v3tools{z-index:900}
+.map2d .v3tools button{font-size:17px;min-height:44px;padding:6px 16px}
 .mapwrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .map{position:relative;aspect-ratio:1200/780;min-width:820px;max-width:1240px;margin:0 auto;user-select:none;-webkit-user-select:none;cursor:pointer;touch-action:pan-x pan-y}
 .map .ground{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
@@ -295,6 +298,7 @@ function after() {
     const houses = S.st.cls.slice().sort((a, b) => a.no - b.no).map(s => ({ id: s.id, name: s.name, me: s.id === S.st.me.id, roof: s.roof }));
     const ok = V3.mount(v3, {
       look: S.st.me.look, houses, pos: G.store.get('garam_pos3'),
+      onFail: () => { S.no3d = true; S.force = true; render(); say3dFail(); },
       onNear: lbl => { const p = document.getElementById('v3prompt'); if (!p) return; p.hidden = !lbl; if (lbl) p.querySelector('span').textContent = lbl; },
       onEnter: t => {
         G.store.set('garam_pos3', V3.pos());
@@ -303,7 +307,7 @@ function after() {
         location.hash = '#' + t.place.go;
       }
     });
-    if (!ok) { G.store.set('garam_2d', true); S.force = true; render(); return; }
+    if (!ok) { S.no3d = true; S.force = true; render(); say3dFail(); return; }
     hereTick();
   } else if (window.V3 && V3.running()) { G.store.set('garam_pos3', V3.pos()); V3.unmount(); }
   if (S.route === 'map') {
@@ -334,7 +338,12 @@ function loginView(msg) {
 
 /* ───── 마을 지도 ───── */
 const SPOTS = [[505, 488], [700, 490], [452, 396], [750, 400], [560, 548], [650, 552], [418, 470], [790, 472], [340, 395], [868, 392], [255, 575], [948, 575], [480, 655], [722, 655], [600, 520]];
-const use3D = () => window.V3 && V3.supported() && !G.store.get('garam_2d');
+const use3D = () => window.V3 && !S.no3d && !G.store.get('garam_2d') && V3.supported();
+// 3D가 안 열리면 왜 안 되는지 알려줘요 (2D로 고정하지는 않아요)
+function say3dFail() {
+  const why = window.V3 ? V3.why : '3D 파일(village3d.js)을 불러오지 못했어요';
+  G.confirm('3D 마을을 열지 못했어요', `지금은 2D 지도로 보여 드려요. 다른 탭을 닫고 새로고침하면 열릴 때가 많아요. 계속 안 되면 이 글을 선생님께 보여 주세요. [원인: ${why || '이 브라우저가 3D(WebGL)를 켜지 못했어요'}]`, '새로고침').then(ok => ok && location.reload());
+}
 function map3dView() {
   return `<section class="mapband"><div class="v3wrap" id="v3">
       <div class="v3joy"><div class="v3base"><div class="v3knob"></div></div></div>
@@ -366,7 +375,7 @@ function map2dView() {
   const day = Number(st.today.slice(8)); const shown = others.map((s, i) => others[(i + day) % others.length]).slice(0, SPOTS.length);
   const pct = (x, y) => `left:${x / 12}%;top:${y / 7.8}%`;
   const stamped = me.play.stamps.includes(st.today);
-  return `<section class="mapband"><div class="mapwrap"><div class="map" id="map" role="application" aria-label="마을 지도. 건물을 누르면 들어가요.">
+  return `<section class="mapband map2d"><div class="v3tools"><button data-act="map3d">${icon('box')} 3D 마을로 보기</button></div><div class="mapwrap"><div class="map" id="map" role="application" aria-label="마을 지도. 건물을 누르면 들어가요.">
       ${G.mapGround()}
       ${G.PLACES.map(p => `<button class="place" data-place="${p.id}" style="${pct(p.x, p.y)};width:${p.w / 12}%;z-index:${p.y}" aria-label="${esc(p.name)}">${G.placeArt(p)}<span class="sign">${esc(p.name)}</span></button>`).join('')}
       ${shown.map((s, i) => `<button class="friend" data-friend="${esc(s.id)}" style="${pct(SPOTS[i][0], SPOTS[i][1])};z-index:${SPOTS[i][1]}" aria-label="${esc(s.name)}네 집 놀러 가기">${person(s.look, { nobg: true })}<span>${esc(s.name)}</span></button>`).join('')}
@@ -382,7 +391,7 @@ function map2dView() {
         ${myCovers().map(x => `<p style="margin:10px 0 0"><span class="pill sun">오늘 대신해요</span> ${esc(nameOf(x.sid))}의 ${esc(slotLabel(x))}</p>`).join('')}</div>
       <div class="card"><h3>이번 달 생활목표</h3><p class="big">${esc(c['생활목표'] || '학급회의에서 정해요')}</p><p class="mute" style="margin:8px 0 0">${esc(c['알림'] || '')}</p></div>
     </div>
-    <p class="small mute" style="margin-top:14px">땅을 누르면 걸어가고, 건물을 누르면 들어가요. 친구를 누르면 친구네 집에 놀러 가요. ${window.V3 && V3.supported() ? '<button class="sm ghost" data-act="map3d">3D 마을로 보기</button>' : ''}</p>
+    <p class="small mute" style="margin-top:14px">땅을 누르면 걸어가고, 건물을 누르면 들어가요. 친구를 누르면 친구네 집에 놀러 가요.</p>
   </div></section>`;
 }
 let walkT = 0, stepT = 0;
@@ -1114,6 +1123,8 @@ document.addEventListener('click', e => {
       G.store.set('garam_2d', true); S.force = true; render(); break;
     }
     case 'map3d':
+      S.no3d = false;
+      if (!window.V3 || !V3.supported()) { G.store.del('garam_2d'); S.no3d = true; say3dFail(); break; }
       G.store.set('garam_pos3', { x: (S.pos.x - 600) / 12.5, z: (S.pos.y - 410) / 12.5 - 5, ang: Math.PI });
       if (window.V3) V3._placed = false;
       G.store.del('garam_2d'); S.force = true; render(); break;

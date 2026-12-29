@@ -157,13 +157,34 @@ void main(){vec4 c=texture2D(uT,vU);if(c.a<0.03)discard;float f=smoothstep(34.0,
   let VP = null, BZ = 0;
   const BEND = .0042;
 
-  V3.supported = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } };
+  // 확인은 한 번만 해요. 매번 새로 만들면 브라우저가 쓰던 3D 화면을 꺼 버릴 수 있어요.
+  let can = false;
+  V3.why = '';
+  V3.supported = () => {
+    if (can || gl) return true;
+    try {
+      const c = document.createElement('canvas');
+      c.addEventListener('webglcontextcreationerror', e => { V3.why = e.statusMessage || ''; });
+      const g = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (g) { can = true; V3.why = ''; const x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+    } catch (e) { V3.why = String(e.message || e); }
+    return can;
+  };
+  // 그래픽이 잠깐 끊기면 처음부터 다시 그려요
+  function onLost(e) {
+    e.preventDefault(); const el = host, o = opts, again = running;
+    V3.unmount(); cv.remove(); ov.remove(); gl = null; builtFor = '';
+    [TEX, PT, MS].forEach(m => { for (const k in m) delete m[k]; });
+    if (el && again) setTimeout(() => { if (!host && el.isConnected && !V3.mount(el, o)) { can = false; V3.why = '3D 그래픽이 끊겼어요'; if (o.onFail) o.onFail(); } }, 400);
+  }
 
   function initGL() {
     cv = document.createElement('canvas'); cv.className = 'v3canvas';
+    cv.addEventListener('webglcontextcreationerror', e => { V3.why = e.statusMessage || ''; });
     ov = document.createElement('canvas'); ov.className = 'v3overlay';
     gl = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl');
-    if (!gl) return false;
+    if (!gl) { can = false; return false; }
+    cv.addEventListener('webglcontextlost', onLost);
     o2 = ov.getContext('2d');
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
